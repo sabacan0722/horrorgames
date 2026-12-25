@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>白と黒 - 研究所に残された最後の信号</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050709;font-family:system-ui,"Noto Sans JP",sans-serif;color:#e8edf0}
+#game{position:fixed;inset:0}canvas{display:block}
+#intro{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:flex-start;background:linear-gradient(90deg,rgba(0,0,0,.80) 0%,rgba(0,0,0,.48) 30%,rgba(0,0,0,.08) 72%,rgba(0,0,0,.20) 100%);padding:clamp(22px,5vw,76px);overflow:auto}
+#game{z-index:0}
+#intro:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(ellipse at 72% 28%,rgba(190,205,202,.22),transparent 5%),
+ radial-gradient(ellipse at 72% 30%,rgba(170,185,182,.10),transparent 23%),
+ linear-gradient(180deg,transparent 0%,rgba(0,0,0,.05) 42%,rgba(0,0,0,.78) 100%),
+ repeating-linear-gradient(90deg,transparent 0 11%,rgba(180,195,192,.045) 11.2% 11.35%,transparent 11.6% 22%),
+ linear-gradient(110deg,#080d0f 0%,#182023 48%,#080b0c 100%);
+ animation:labBreath 9s ease-in-out infinite alternate}
+#intro:after{content:"";position:absolute;inset:52% 0 0;z-index:-1;pointer-events:none;opacity:.22;background:repeating-linear-gradient(0deg,transparent 0 34px,rgba(190,205,202,.14) 35px,transparent 36px),repeating-linear-gradient(90deg,transparent 0 90px,rgba(190,205,202,.12) 91px,transparent 92px);transform:perspective(360px) rotateX(62deg);transform-origin:top center;mask-image:linear-gradient(to bottom,black,transparent)}
+@keyframes labBreath{0%{filter:brightness(.72)}45%{filter:brightness(1)}52%{filter:brightness(.58)}58%{filter:brightness(.9)}100%{filter:brightness(.78)}}
+.title-panel{position:relative;z-index:2;pointer-events:auto;text-align:left;width:min(390px,42vw);max-width:390px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.title-panel h1{font-family:"Segoe UI",system-ui,sans-serif;font-size:clamp(44px,6vw,76px);font-weight:300;letter-spacing:.08em;margin:20px 0 8px;text-shadow:0 2px 24px #000}
+.title-panel .sub{letter-spacing:.12em;text-shadow:0 1px 8px #000}
+.title-sub{font-size:clamp(12px,1.5vw,17px)!important;margin:0 0 38px;letter-spacing:.10em!important}
+.menu-buttons{display:flex;flex-direction:column;align-items:stretch;gap:4px;max-width:260px;margin:0}
+.menu-buttons .btn{background:transparent!important;color:#e5e9e9!important;border:0!important;text-align:left;font-size:clamp(18px,2vw,25px);font-weight:400;letter-spacing:.04em;padding:8px 0;min-height:0;box-shadow:none}
+.menu-buttons .btn:active,.menu-buttons .btn:hover{color:#fff!important;text-shadow:0 0 14px #dce8e8;transform:translateX(7px)}
+.title-hint{margin-top:42px;font-size:12px;color:#b2babc;letter-spacing:.08em;text-shadow:0 1px 8px #000}
+.panel{max-width:620px;width:100%;padding:30px;border:1px solid #536168;background:#080d10eF;box-shadow:0 20px 80px #000}
+h1{letter-spacing:.18em;font-size:clamp(28px,6vw,48px);margin:0 0 8px} .sub{color:#9eabb0;letter-spacing:.22em;font-size:12px}
+p{line-height:1.8;color:#c7d0d3}.btn{background:#d9e1e2;color:#101719;border:0;padding:13px 22px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;display:none}
+#objective{position:absolute;top:20px;left:20px;background:#05090bb8;padding:10px 14px;border-left:2px solid #a9c0c5;font-size:13px}
+#prompt{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);padding:8px 12px;background:#05090bd9;color:#eaf0f1;font-size:13px;display:none}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#e8eeee;box-shadow:0 0 7px #fff;transform:translate(-50%,-50%)}
+#message{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);background:#05090bd9;padding:12px 18px;max-width:85%;text-align:center;font-size:14px;display:none}
+#battery{position:absolute;right:20px;top:20px;background:#05090bb8;padding:10px 14px;font-size:12px}
+#controls{position:absolute;bottom:20px;left:20px;color:#aeb9bc;font-size:11px;background:#05090b99;padding:9px 12px}
+#mobile{display:none;position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:25px;bottom:30px;width:112px;height:112px;border:1px solid #ffffff66;border-radius:50%;background:#ffffff12;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:42px;height:42px;border-radius:50%;background:#dbe6e655;left:34px;top:34px}
+#look{position:absolute;right:0;top:0;width:58%;height:72%;pointer-events:auto;touch-action:none}
+#flashBtn{position:absolute;right:22px;bottom:30px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:14px;border-radius:50%;pointer-events:auto}
+#interactBtn{position:absolute;right:95px;bottom:30px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:14px;border-radius:50%;pointer-events:auto}
+.touchAction{position:absolute;right:22px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:12px;border-radius:12px;pointer-events:auto;font-size:12px}
+#runBtn{right:22px;bottom:105px}#crouchBtn{right:92px;bottom:105px}#crawlBtn{right:162px;bottom:105px}
+#hideBtn{right:162px;bottom:30px;background:#182326eF;border-color:#b7c6c9}
+#stamina{position:absolute;right:20px;top:62px;width:112px;height:5px;background:#ffffff30}#staminaFill{height:100%;width:100%;background:#c7d6d8}
+@media(pointer:coarse){#mobile{display:block}#controls{display:none}}
+#saveBtn{position:absolute;top:20px;right:20px;pointer-events:auto;background:#10191dcc;color:#e8edf0;border:1px solid #829399;padding:9px 12px;font-size:12px}
+#saveStatus{position:absolute;top:62px;right:20px;color:#c4d0d3;background:#05090b99;padding:5px 8px;font-size:10px}
+#continue{margin-left:0;display:inline-block}
+#hideOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,#101719 0%,#020405 75%);display:none;align-items:center;justify-content:center;color:#aab8bc;font-size:13px;letter-spacing:.12em;text-align:center}
+#hideOverlay span{display:block;margin-top:12px;color:#718186;font-size:11px;letter-spacing:0}
+
+
+.title-panel{position:relative;text-align:center;max-width:900px;background:linear-gradient(145deg,#080d10f2,#11191ceF);border-color:#78868b;box-shadow:0 25px 100px #000}
+.title-panel h1{font-size:clamp(42px,9vw,72px);letter-spacing:.28em;margin:18px 0 10px;text-shadow:0 0 22px #dce8e944}
+.title-sub{font-size:13px;letter-spacing:.28em;margin-bottom:30px}
+.menu-buttons{display:flex;flex-direction:column;align-items:stretch;gap:4px;max-width:260px;margin:0}
+.menu-buttons .btn{width:100%;min-height:0}
+.btn.secondary{background:#172226;color:#dce5e7;border:1px solid #64757b}
+.title-hint{margin-top:24px;font-size:11px;letter-spacing:.12em;color:#77868b;animation:hintPulse 4s ease-in-out infinite}
+@keyframes hintPulse{0%,100%{opacity:.35}50%{opacity:.9}}
+.modal-panel{position:absolute;z-index:9;max-width:620px;width:calc(100% - 36px);max-height:88vh;overflow:auto;padding:24px;border:1px solid #68777d;background:#080d10f5;box-shadow:0 20px 80px #000}
+.modal-panel h2{margin:0 0 20px;letter-spacing:.2em}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #344146;font-size:13px}
+.setting-row>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.choice{background:#172226;color:#cbd6d9;border:1px solid #526168;padding:8px 10px;font-size:11px}
+.choice.active{background:#d9e1e2;color:#101719;border-color:#d9e1e2}
+.setting-row input[type=range]{width:34%;accent-color:#cbdadd}
+#closeSettings,#closeInfo{margin-top:20px;width:100%}
+#continue:disabled{opacity:.3;cursor:not-allowed}
+@media(max-width:700px){.panel{padding:22px}.title-panel{width:min(78vw,360px);max-width:360px;padding:0}.menu-buttons{display:flex;flex-direction:column;max-width:250px}.setting-row{align-items:flex-start;flex-direction:column}.setting-row>div{justify-content:flex-start}.setting-row input[type=range]{width:65%}}
+@media(orientation:landscape) and (max-height:520px){#intro{padding:18px 5vw}.title-panel h1{font-size:42px;margin:8px 0}.title-sub{margin-bottom:14px}.title-hint{margin-top:14px}.menu-buttons .btn{padding:4px 0;font-size:18px}}
+
+/* --- Main menu redesign: cinematic laboratory title screen --- */
+#intro{
+  align-items:center;justify-content:flex-start;
+  padding:clamp(28px,7vw,110px);
+  background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.58) 28%,rgba(0,0,0,.16) 62%,rgba(0,0,0,.28) 100%);
+  isolation:isolate;
+}
+#intro:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.24),transparent 65%),linear-gradient(180deg,rgba(0,0,0,.12),transparent 48%,rgba(0,0,0,.36));
+  animation:menuLightPulse 8s ease-in-out infinite;
+}
+#intro:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 0%,rgba(178,213,219,.035) 48%,transparent 57%);
+  transform:translateX(-80%);animation:menuSweep 13s linear infinite;
+}
+@keyframes menuLightPulse{0%,100%{opacity:.72}48%{opacity:1}53%{opacity:.55}58%{opacity:.9}}
+@keyframes menuSweep{to{transform:translateX(100%)}}
+.title-panel{
+  width:min(390px,44vw);max-width:390px;min-height:0;padding:0!important;margin:0;
+  text-align:left!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+}
+.title-panel .sub:first-child{
+  font-family:"Segoe UI",system-ui,sans-serif;font-size:clamp(13px,1.7vw,18px);
+  letter-spacing:.24em;color:#d5dcda;text-shadow:0 2px 12px #000;
+}
+.title-panel h1{
+  font-family:"Yu Mincho","Noto Serif JP",serif;font-size:clamp(52px,7.2vw,88px)!important;
+  font-weight:300;letter-spacing:.18em!important;margin:10px 0 2px!important;
+  color:#f0f1ed;text-shadow:0 2px 24px #000,0 0 32px rgba(205,225,225,.18);
+}
+.title-sub{font-size:clamp(11px,1.25vw,14px)!important;letter-spacing:.16em!important;
+  margin:0 0 42px!important;color:#b9c2c1!important;text-shadow:0 1px 10px #000}
+.menu-buttons{width:min(250px,100%);max-width:250px;margin:0!important;
+  display:flex;flex-direction:column;align-items:stretch;gap:3px}
+.menu-buttons .btn,.menu-buttons .btn.secondary{
+  width:100%;min-height:0;padding:8px 0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;color:#e1e5e3!important;text-align:left;
+  font-size:clamp(18px,2.1vw,25px);font-weight:300;letter-spacing:.08em;
+  box-shadow:none!important;transition:transform .22s ease,color .22s ease,text-shadow .22s ease}
+.menu-buttons .btn:before{content:"";display:inline-block;width:0;height:1px;margin:0;
+  vertical-align:middle;background:#dce8e8;transition:width .22s ease,margin .22s ease}
+.menu-buttons .btn:hover,.menu-buttons .btn:focus-visible{
+  color:#fff!important;transform:translateX(3px);text-shadow:0 0 14px rgba(220,235,235,.65);outline:none}
+.menu-buttons .btn:hover:before,.menu-buttons .btn:focus-visible:before{width:18px;margin-right:10px}
+.menu-buttons .btn:active{transform:translateX(5px)}
+#continue:disabled{opacity:.35}
+.title-hint{margin-top:34px!important;font-size:12px!important;color:#aeb9b7!important;
+  letter-spacing:.08em;text-shadow:0 1px 10px #000;animation:hintPulse 4s ease-in-out infinite}
+.modal-panel{z-index:12}
+@media(max-width:700px){
+  #intro{padding:30px 8vw;background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.28) 100%)}
+  .title-panel{width:min(78vw,350px);max-width:350px}
+  .title-panel h1{font-size:clamp(48px,12vw,70px)!important}
+  .title-sub{margin-bottom:30px!important}.menu-buttons{max-width:230px}
+  .menu-buttons .btn,.menu-buttons .btn.secondary{font-size:21px;padding:7px 0!important}
+  .title-hint{max-width:250px;margin-top:25px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #intro{padding:18px 6vw}.title-panel h1{font-size:42px!important;margin:5px 0!important}
+  .title-sub{margin-bottom:13px!important}
+  .menu-buttons .btn,.menu-buttons .btn.secondary{font-size:18px;padding:3px 0!important}
+  .title-hint{margin-top:12px!important}
+}
+
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="intro"><div class="panel title-panel">
+<div class="sub">THE LAST SIGNAL PROJECT</div>
+<h1>白と黒</h1>
+<div class="sub title-sub">研究所に残された最後の信号</div>
+<div class="menu-buttons">
+<button class="btn" id="start">ニューゲーム</button>
+<button class="btn" id="continue">コンティニュー</button>
+<button class="btn secondary" id="howto">遊び方</button>
+<button class="btn secondary" id="openSettings">設定</button>
+</div>
+<div id="titleHint" class="title-hint">画面の奥で、何かが動いた気がした。</div>
+</div>
+<div id="settingsPanel" class="modal-panel" style="display:none">
+<h2>設定</h2>
+<div class="setting-row"><span>画面表示</span><div><button class="choice" data-setting="orientation" data-value="portrait">縦（スマホ推奨）</button><button class="choice" data-setting="orientation" data-value="landscape">横（PC推奨）</button></div></div>
+<div class="setting-row"><span>操作方法</span><div><button class="choice" data-setting="control" data-value="keyboard">キーボード</button><button class="choice" data-setting="control" data-value="controller">コントローラー</button><button class="choice" data-setting="control" data-value="touch">タップ</button></div></div>
+<div class="setting-row"><label for="seVolume">SE音量</label><input id="seVolume" type="range" min="0" max="100" value="80"><b id="seValue">80%</b></div>
+<div class="setting-row"><label for="musicVolume">音楽の音量</label><input id="musicVolume" type="range" min="0" max="100" value="55"><b id="musicValue">55%</b></div>
+<div class="setting-row"><span>音楽</span><button class="choice" id="musicToggle">ON</button></div>
+<button class="btn" id="closeSettings">戻る</button>
+</div>
+<div id="infoPanel" class="modal-panel" style="display:none"><h2 id="infoTitle">遊び方</h2><p id="infoText">PC：WASDで移動、マウスで視点操作、Shiftで走る、Cでしゃがむ、Zでほふく。Eで調べる、Fでライト。<br>スマホ：左側で移動、右側をドラッグして視点操作。画面上のボタンで調べる・ライト・姿勢変更。<br>コントローラー：左スティックで移動、右スティックで視点、Aで調べる、Xでライト。</p><button class="btn" id="closeInfo">戻る</button></div>
+</div>
+<div id="hud">
+<div id="objective">OBJECTIVE：届いた荷物を調べる</div><button id="saveBtn">手動セーブ</button><div id="saveStatus">未セーブ</div><div id="threat" style="position:absolute;left:50%;top:18px;transform:translateX(-50%);color:#d6b0aa;background:#180909aa;padding:6px 12px;font-size:11px;letter-spacing:.12em;display:none">UNKNOWN IS NEAR</div><div id="battery">LIGHT：ON</div><div id="stamina"><div id="staminaFill"></div></div><div id="cross"></div>
+<div id="prompt">E：調べる</div><div id="message"></div><div id="hideOverlay"><div>息を潜めている…<span>E / A：隠れ場所から出る</span></div></div>
+<div id="controls">WASD：移動　マウス：視点　Shift：走る　C：しゃがむ　Z：ほふく　E：調べる　F：ライト　ゲームパッド対応</div>
+<div id="mobile"><div id="stick"><div id="nub"></div></div><div id="look"></div><button id="interactBtn">調べる</button><button id="flashBtn">LIGHT</button><button class="touchAction" id="hideBtn">隠れる</button><button class="touchAction" id="runBtn">走る</button><button class="touchAction" id="crouchBtn">しゃがむ</button><button class="touchAction" id="crawlBtn">ほふく</button></div>
+</div>
+
+<script>
+(function(){
+ const $=s=>document.querySelector(s);
+ $('#openSettings').addEventListener('click',()=>{$('#settingsPanel').style.display='block';$('#infoPanel').style.display='none';});
+ $('#closeSettings').addEventListener('click',()=>$('#settingsPanel').style.display='none');
+ $('#howto').addEventListener('click',()=>{$('#infoPanel').style.display='block';$('#settingsPanel').style.display='none';});
+ $('#closeInfo').addEventListener('click',()=>$('#infoPanel').style.display='none');
+ $('#start').addEventListener('click',()=>{if(window.startNewGame)window.startNewGame();else alert('ゲームエンジンを読み込めませんでした。インターネット接続を確認して再読み込みしてください。');});
+ $('#continue').addEventListener('click',()=>{if($('#continue').disabled)return;if(window.continueGame)window.continueGame();else alert('ゲームエンジンを読み込めませんでした。インターネット接続を確認して再読み込みしてください。');});
+ const key='the_last_signal_settings_v1', defaults={orientation:'landscape',control:'keyboard',se:80,music:55,musicOn:true};
+ let s={...defaults};try{s={...s,...JSON.parse(localStorage.getItem(key)||'{}')};}catch(e){}
+ function save(){try{localStorage.setItem(key,JSON.stringify(s));}catch(e){}}
+ function update(){
+  document.querySelectorAll('.choice[data-setting]').forEach(b=>b.classList.toggle('active',s[b.dataset.setting]===b.dataset.value));
+  $('#seVolume').value=s.se;$('#seValue').textContent=s.se+'%';$('#musicVolume').value=s.music;$('#musicValue').textContent=s.music+'%';
+  $('#musicToggle').textContent=s.musicOn?'ON':'OFF';$('#musicToggle').classList.toggle('active',s.musicOn);
+ }
+ document.querySelectorAll('.choice[data-setting]').forEach(b=>b.addEventListener('click',async()=>{
+  s[b.dataset.setting]=b.dataset.value;save();update();
+  if(b.dataset.setting==='orientation'&&b.dataset.value==='landscape'){
+   try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape');}catch(e){}
+  }
+  if(b.dataset.setting==='orientation'&&b.dataset.value==='portrait'){
+   try{await screen.orientation?.lock?.('portrait');}catch(e){}
+  }
+ }));
+ $('#seVolume').addEventListener('input',e=>{s.se=+e.target.value;save();update();});
+ $('#musicVolume').addEventListener('input',e=>{s.music=+e.target.value;save();update();});
+ $('#musicToggle').addEventListener('click',()=>{s.musicOn=!s.musicOn;save();update();});
+ update();
+ const hasSave=(()=>{try{return !!localStorage.getItem('the_last_signal_save_v1')}catch(e){return false}})();
+ $('#continue').disabled=!hasSave;
+})();
+</script>
+
+<script>
+(function(){
+  // Static hosting friendly loader. Prefer the stable classic build, then try mirrors.
+  const sources = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
+    'https://unpkg.com/three@0.160.0/build/three.min.js'
+  ];
+  function showFailure(){
+    const root=document.querySelector('#game');
+    const protocol=(location && location.protocol) ? location.protocol : 'unknown';
+    if(root) root.innerHTML='<div style="max-width:720px;margin:8vh auto;padding:24px;color:#fff;background:#111;border:1px solid #53616a;border-radius:12px;font:16px/1.8 system-ui,sans-serif"><h2>3Dエンジンを読み込めません</h2><p>Three.jsの読み込みに失敗しました。</p><p>現在の開き方：<b>'+protocol+'</b></p><p>content: または file: と表示される場合は、index.htmlを直接開かず、HTTPSのWeb公開URLから開いてください。Googleアプリのプレビューではなく、通常のブラウザでWeb公開URLを開いてください。</p><p>https: と表示される場合は、通信制限・CDNへの接続・WebGL対応を確認してください。</p><p>この案内が出た場合は、ページを再読み込みしても同じ問題が続く可能性があります。</p></div>';
+    const start=document.querySelector('#start'); if(start) start.disabled=true;
+  }
+  function boot(){
+    if(!window.THREE || !window.THREE.WebGLRenderer){showFailure();return;}
+    (function(){
+      const THREE=window.THREE;
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d10);scene.fog=new THREE.FogExp2(0x080d10,.055);
+
+// Outdoor night sky dome. The dome is shown only while walking between home and the institute.
+const nightSkyMat=new THREE.MeshBasicMaterial({color:0x071225,side:THREE.BackSide,fog:false});
+const nightSky=new THREE.Mesh(new THREE.SphereGeometry(115,48,32),nightSkyMat);nightSky.position.set(0,0,24);scene.add(nightSky);
+const starGeo=new THREE.BufferGeometry(),starPts=[];
+let starSeed=20261224;const starRand=()=>{starSeed=(starSeed*1664525+1013904223)>>>0;return starSeed/4294967296;};
+for(let i=0;i<850;i++){const a=starRand()*Math.PI*2,yy=.18+starRand()*.78,r=95+starRand()*12;starPts.push(Math.cos(a)*r,yy*r,24+Math.sin(a)*r);}
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPts,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xcbd9e8,size:.20,sizeAttenuation:true,fog:false}));scene.add(stars);
+const moonMat=new THREE.MeshBasicMaterial({color:0xd7dfdf});
+const moon=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),moonMat);moon.position.set(-22,20,-4);scene.add(moon);
+const moonGlow=new THREE.PointLight(0x9aafc9,.38,95,2);moonGlow.position.copy(moon.position);scene.add(moonGlow);
+const cloudMat=new THREE.MeshBasicMaterial({color:0x202b3b,transparent:true,opacity:.34,depthWrite:false});
+for(let i=0;i<9;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cloudMat);cloud.scale.set(7+starRand()*8,1.0+starRand()*1.2,2.4+starRand()*2);cloud.position.set((starRand()-.5)*85,12+starRand()*13,-8-starRand()*42);scene.add(cloud);}
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.08,70);camera.position.set(0,1.65,7);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9aaeb5,0x101316,.28));
+const ambient=new THREE.AmbientLight(0x52616a,.16);scene.add(ambient);
+const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const concrete=mat(0x454b4d),floorMat=mat(0x252c2e),dark=mat(0x111719),metal=mat(0x596267,.48,.65),stain=mat(0x303638);
+function box(x,y,z,w,h,d,m,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
+box(0,-.15,0,9,.3,32,floorMat);box(0,3.2,0,9,.3,32,concrete);
+box(-4.5,1.5,0,.3,3,32,concrete);box(4.5,1.5,0,.3,3,32,concrete);
+// PROLOGUE: the protagonist’s home and the road to the abandoned institute.
+const storyTargets=[];
+let storyPhase='home', parcelRead=false, recorderRead=false, photoRead=false, homeDoorOpen=false;
+const homeWall=mat(0x55595a), homeFloor=mat(0x343638), wood=mat(0x40352b), paper=mat(0xb9b19b), screenMat=mat(0x18272b,.35,.25);
+// Home room (the player begins here).
+box(0,-.16,50,9,.32,13,homeFloor);box(0,3.05,50,9,.25,13,homeWall);
+box(-4.5,1.45,50,.25,3,13,homeWall);box(4.5,1.45,50,.25,3,13,homeWall);
+box(0,1.45,56.5,9,3,.25,homeWall);
+// Front wall with a doorway gap.
+box(-2.8,1.45,43.5,3.4,3,.25,homeWall);box(2.8,1.45,43.5,3.4,3,.25,homeWall);box(0,2.75,43.5,2.2,.5,.25,homeWall);
+const homeDoor=box(0,1.25,43.5,2.1,2.5,.12,wood);
+// Desk, chair, lamp and a parcel with three inspectable clues.
+box(-1.8,.78,52,2.4,.16,1.05,wood);box(-2.75,.38,52,.12,.8,.12,wood);box(-.85,.38,52,.12,.8,.12,wood);
+box(-2.3,1.0,51.95,.62,.12,.42,mat(0x252b2e));
+const parcel=box(-1.75,.96,51.55,.72,.42,.62,mat(0x806342));parcel.userData.storyItem='parcel';
+const recorder=box(-2.45,1.02,52.05,.28,.08,.18,screenMat);recorder.userData.storyItem='recorder';
+const photo=box(-.95,1.04,51.8,.26,.025,.34,paper);photo.rotation.y=-.25;photo.userData.storyItem='photo';
+// Apartment interior lighting and a believable shared stairwell leading down to street level.
+const homeLamp=new THREE.PointLight(0xc4a77b,.75,10,2);homeLamp.position.set(0,2.6,51);scene.add(homeLamp);
+
+// Apartment building shell: the playable room is one unit in a multi-storey residential block.
+const aptFacade=mat(0x777b78,.9),aptDark=mat(0x30393b,.7),aptGlass=mat(0x17262b,.2,.25);
+box(-5.85,3.75,50,.28,11.0,17,aptFacade);box(5.85,3.75,50,.28,11.0,17,aptFacade);
+box(0,9.25,50,12,.28,17,aptFacade);box(0,-1.58,50,12,.24,17,concrete);
+// Street-facing facade has a central entry opening aligned with the apartment exit.
+box(-4.0,3.75,41.55,4.0,11.0,.3,aptFacade);box(4.0,3.75,41.55,4.0,11.0,.3,aptFacade);
+box(0,8.8,41.55,4.0,.9,.3,aptFacade);
+for(let floor=0;floor<3;floor++){
+ const y=.5+floor*3.0;
+ for(const x of [-4.4,-2.6,2.6,4.4]){
+  box(x,y+1.05,41.35,1.05,1.45,.08,aptGlass,false);
+  box(x,y+1.78,41.29,1.22,.07,.08,metal,false);
+  box(x,y+.30,41.02,1.45,.12,.72,concrete,false);
+  box(x,y+.78,40.68,1.45,.06,.06,metal,false);
+  for(let k=-1;k<=1;k++)box(x+k*.48,y+.55,40.68,.035,.4,.035,metal,false);
+ }
+ box(0,y-.12,41.4,11.4,.12,.25,aptDark,false);
+}
+for(let floor=0;floor<3;floor++){
+ const y=1.2+floor*3.0;
+ for(const z of [45.5,50,54.5])box(5.68,y,z, .08,1.45,1.35,aptGlass,false);
+}
+box(-5.65,3.9,50,.1,11,.1,metal,false);box(5.65,3.9,50,.1,11,.1,metal,false);
+// Interior room divisions and a compact kitchen make the apartment read as a lived-in multi-room unit.
+box(1.55,1.35,48.0,.12,2.7,5.8,homeWall);
+box(1.55,1.35,54.0,.12,2.7,3.8,homeWall);
+box(2.9,.72,47.0,2.6,.18,.72,wood);box(2.9,1.35,47.0,2.6,1.1,.12,aptDark);
+box(3.65,.95,47.0,.48,.08,.42,metal);box(2.45,.95,47.0,.48,.08,.42,metal);
+box(3.75,.95,50.4,.65,1.85,.68,mat(0x737a7b,.5,.2));
+box(-2.8,.32,55.1,2.2,.22,1.8,wood);box(-2.8,.72,55.1,2.1,.55,1.7,mat(0x555d60));
+box(-2.8,1.12,55.1,2.0,.10,1.6,paper);
+
+const stairWall=mat(0x777b78), stairTrim=mat(0x4b5050), stairConcrete=mat(0x666967), railMat=mat(0x343b3c,.48,.62);
+// Apartment entrance: a small raised landing on the private plot, followed by
+// open exterior steps that meet the sidewalk at ground level (not a covered bridge).
+box(0,-.12,41.7,4.0,.24,2.6,stairConcrete);
+box(0,-.78,39.0,2.35,.18,2.2,stairConcrete);
+box(0,-1.35,36.7,2.35,.18,2.2,stairConcrete);
+box(0,-1.68,34.8,3.2,.18,1.5,stairConcrete);
+for(const x of [-1.25,1.25]){
+ const rail=box(x,-.72,39.0,.07,.07,5.2,railMat);
+ rail.rotation.x=-.12;
+}
+const aptPath=new THREE.Mesh(new THREE.PlaneGeometry(3.2,5.5),stairConcrete);
+aptPath.rotation.x=-Math.PI/2;aptPath.position.set(0,-1.575,32.0);aptPath.receiveShadow=true;scene.add(aptPath);
+// Entrance light and low side curbs keep the path visually connected to the plot.
+box(-1.72,-1.48,32.0,.12,.22,5.5,curb,false);box(1.72,-1.48,32.0,.12,.22,5.5,curb,false);
+const stairLight=new THREE.PointLight(0xffd9a0,1.15,11,2);stairLight.position.set(0,2.55,40);scene.add(stairLight);
+const streetFill=new THREE.HemisphereLight(0x8798a5,0x202426,.34);scene.add(streetFill);
+// Continuous terrain beneath the whole outdoor district: prevents sky/void showing
+// through gaps between the road, sidewalks, yards, apartment and institute.
+const districtGroundMat=mat(0x202a24,.98);
+const districtGround=new THREE.Mesh(new THREE.PlaneGeometry(100,140),districtGroundMat);
+districtGround.rotation.x=-Math.PI/2;
+districtGround.position.set(0,-1.915,28);
+districtGround.receiveShadow=true;
+scene.add(districtGround);
+// Concrete plinths connect both large buildings visibly to the terrain.
+box(0,-1.795,50,12.35,.25,17.35,concrete,false);
+box(0,-1.795,14.0,14.1,.25,9.8,concrete,false);
+
+// Street-level sidewalk and asphalt road, with curbs, drains and painted road markings.
+const asphalt=mat(0x202629),sidewalk=mat(0x777976),curb=mat(0x9a9b95),roadPaint=mat(0xb7b5a8),windowGlass=mat(0x18262b,.22,.25),brickA=mat(0x77736c),brickB=mat(0x555d60);
+// Procedural surface maps add weathering and scale cues without external image dependencies.
+function noiseTexture(base,variation,seed=41){const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,512,512);let n=seed;const rnd=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(let i=0;i<18000;i++){const v=Math.floor(rnd()*variation),a=.025+rnd()*.12;q.fillStyle=`rgba(${v},${v},${v},${a})`;const r=.4+rnd()*2.5;q.beginPath();q.arc(rnd()*512,rnd()*512,r,0,Math.PI*2);q.fill();}for(let i=0;i<110;i++){q.strokeStyle=`rgba(8,10,11,${.025+rnd()*.06})`;q.lineWidth=.5+rnd()*1.5;q.beginPath();q.moveTo(rnd()*512,rnd()*512);q.lineTo(rnd()*512,rnd()*512);q.stroke();}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;}
+const facadeTexture=noiseTexture('#77736c',70,113),asphaltTexture=noiseTexture('#292d2f',52,73),pavementTexture=noiseTexture('#777976',42,29);
+for(const m of [brickA,brickB]){m.map=facadeTexture;m.bumpMap=facadeTexture;m.bumpScale=.045;m.needsUpdate=true;}asphalt.map=asphaltTexture;asphalt.bumpMap=asphaltTexture;asphalt.bumpScale=.035;sidewalk.map=pavementTexture;sidewalk.bumpMap=pavementTexture;sidewalk.bumpScale=.025;
+// Correct street cross-section: asphalt is the narrow central carriageway; sidewalks and plots sit outside it.
+box(0,-1.78,29.0,6.2,.18,13.0,asphalt);
+for(const side of [-1,1]){
+ box(side*4.35,-1.68,29.0,2.4,.18,13.0,sidewalk);
+ box(side*3.12,-1.58,29.0,.16,.22,13.0,curb);
+}
+for(let z=24;z<35;z+=5.5)box(0,-1.575,z,.11,.015,2.4,roadPaint,false);
+for(let z=24;z<35;z+=4.2){box(-2.72,-1.56,z,.34,.035,.12,metal,false);box(2.72,-1.56,z,.34,.035,.12,metal,false);}
+// Two modest Japanese apartment/shopfront facades with balconies, windows, AC units and lit entrances.
+function streetBuilding(x,z,w,h,depth,m){
+ // Concrete apartment block with layered facade, recessed windows and a proper roofline.
+ box(x,h/2-1.62,z,w,h,depth,m);box(x,h-1.72,z-depth/2-.055,w,.16,.14,stairTrim,false);
+ box(x,-1.53,z-depth/2-.08,w,.18,.18,concrete,false);
+ for(let floor=0;floor<Math.floor(h/3);floor++){
+  const yy=-.05+floor*2.75;
+  for(let k=-1;k<=1;k++){
+   const wx=x+k*w*.27,ww=w*.19,wh=1.22,wy=yy+1.0,front=z-depth/2-.10;
+   box(wx,wy,front,ww+.16,wh+.16,.09,stairTrim,false);box(wx,wy,front-.055,ww,wh,.035,windowGlass,false);
+   box(wx,wy,front-.085,.035,wh,.045,metal,false);box(wx,wy,front-.085,ww,.035,.045,metal,false);
+   box(wx,wy+.06,front-.09,.025,wh-.12,.04,metal,false);
+   box(wx,wy,front-.11,.025,wh-.12,.04,metal,false);
+   box(wx,wy,front-.12,ww,.035,.05,metal,false);
+   // Narrow balcony slab, metal balustrade and vertical bars.
+   box(wx,yy+.28,front-.42,ww*1.35,.10,.78,concrete,false);
+   box(wx,yy+.72,front-.78,ww*1.35,.055,.055,metal,false);
+   for(let b=-2;b<=2;b++)box(wx+b*ww*.25,yy+.49,front-.78,.035,.48,.035,metal,false);
+   box(wx,yy+.35,front-.13,ww*.42,.65,.035,windowGlass,false);
+  }
+  // Floor slab and shallow shadow line.
+  box(x,yy-.18,z-depth/2-.07,w,.07,.16,stairTrim,false);
+ }
+ // Roof parapet, rainwater pipes, service boxes and exterior air-conditioners.
+ box(x,h-1.42,z,w,.34,depth,concrete,false);
+ for(const side of [-1,1]){
+  const px=x+side*(w/2-.22);box(px,h/2-1.62,z-depth/2-.16,.075,h-.15,.075,metal,false);
+  for(let floor=0;floor<Math.floor(h/3);floor++){
+   const ay=-.72+floor*2.75;box(px-side*.55,ay,z-depth/2-.38,.78,.48,.32,metal,false);
+   const fan=new THREE.Mesh(new THREE.TorusGeometry(.13,.018,8,20),metal);fan.position.set(px-side*.55,ay,z-depth/2-.55);scene.add(fan);
+  }
+ }
+}
+streetBuilding(-8.1,27.5,6.4,9,8,brickA);streetBuilding(8.1,28.5,6.4,9,8,brickB);
+// Ground-floor doors and small shop signs.
+box(-8.1,-.45,23.42,1.25,2.1,.12,wood);box(8.1,-.45,24.42,1.25,2.1,.12,wood);
+box(-8.1,1.25,23.3,2.5,.42,.14,mat(0x29383a));box(8.1,1.25,24.3,2.5,.42,.14,mat(0x263438));
+// Balcony rails, drainpipes and outdoor AC condensers add scale to the residential street.
+for(const x of [-10.2,-6,6,10.2]){box(x,1.25,24.2,.09,2.5,.09,metal,false);box(x,2.5,24.2,.09,.08,.09,metal,false);box(x,-.45,23.0,.75,.55,.38,metal);}
+for(const x of [-11,11]){box(x,1.0,29,.09,5,.09,metal,false);}
+// Street lamps, utility poles, overhead cables and roadside trees.
+for(const x of [-3.8,3.8]){const pole=box(x,.1,19,.12,3.4,.12,metal);box(x,1.82,18.55,.12,.1,1.0,metal);const bulb=new THREE.PointLight(0xffd9a0,.7,8,2);bulb.position.set(x,1.7,18.5);scene.add(bulb);}
+for(const x of [-3.65,3.65]){const trunk=box(x,-.35,31,.22,2.1,.22,mat(0x514438));const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,2),mat(0x263c32));crown.position.set(x,.95,31);scene.add(crown);}
+
+// --- Expanded Japanese residential district: houses, plots, fences and a complete institute building ---
+const yardGrass=mat(0x26372d), fenceMat=mat(0x454b49,.78), roofMat=mat(0x252b30,.88), plaster=mat(0x817e75), warmWindow=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0x9a682b,emissiveIntensity:.32,roughness:.55});
+function detachedHouse(x,z,flip=1,wallMat=plaster){
+ const g=new THREE.Group();g.position.set(x,-1.68,z);scene.add(g);
+ const add=(geo,m,px,py,pz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ // plot, raised foundation and two-storey detached Japanese home
+ add(new THREE.BoxGeometry(7.2,.12,7.8),yardGrass,0,-.02,0);
+ add(new THREE.BoxGeometry(4.9,.38,5.4),concrete,0,.22,0);
+ add(new THREE.BoxGeometry(4.55,4.3,5.0),wallMat,0,2.48,0);
+ // sloped roof planes
+ const roof1=add(new THREE.BoxGeometry(2.65,.22,5.55),roofMat,-1.18,4.78,0);roof1.rotation.z=-.42;
+ const roof2=add(new THREE.BoxGeometry(2.65,.22,5.55),roofMat,1.18,4.78,0);roof2.rotation.z=.42;
+ add(new THREE.BoxGeometry(4.9,.16,5.4),stairTrim,0,.48,0);
+ // front porch and door, oriented toward the street
+ add(new THREE.BoxGeometry(1.05,2.1,.10),wood,0,1.55,-2.56*flip);
+ add(new THREE.BoxGeometry(1.35,1.25,.06),windowGlass,-1.28,2.72,-2.57*flip);
+ add(new THREE.BoxGeometry(1.35,1.25,.06),windowGlass,1.28,2.72,-2.57*flip);
+ for(const wx of [-1.28,1.28]){add(new THREE.BoxGeometry(1.48,.07,.09),metal,wx,2.72,-2.62*flip);add(new THREE.BoxGeometry(.06,1.35,.09),metal,wx,2.72,-2.62*flip);}
+ // side windows, gutters, downpipes and AC compressor
+ for(const zz of [-1.35,1.35])add(new THREE.BoxGeometry(.06,1.0,1.0),windowGlass,2.29,2.75,zz);
+ add(new THREE.BoxGeometry(.08,4.2,.08),metal,2.42,2.45,-2.35*flip);
+ add(new THREE.BoxGeometry(.85,.55,.42),metal,1.78,.95,-2.9*flip);
+ // garden wall and fence posts
+ for(let i=-3;i<=3;i++){add(new THREE.BoxGeometry(.10,.65,.10),fenceMat,i*.53,.45,-3.72*flip);}
+ add(new THREE.BoxGeometry(3.5,.08,.08),fenceMat,0,.66,-3.72*flip);
+ // small garden shrubs
+ for(const [sx,sz] of [[-2.5,-2.8],[2.5,2.8]]){const bush=add(new THREE.IcosahedronGeometry(.55,1),yardGrass,sx,.55,sz);bush.scale.set(1,.7,1);}
+}
+detachedHouse(-8.4,18.4,1,plaster);
+detachedHouse(8.5,38.0,-1,brickB);
+detachedHouse(-8.6,39.0,1,brickA);
+// Parking bays and property boundary walls separate buildings from the public sidewalk.
+for(const side of [-1,1]){
+ for(const z of [24,29,34]){
+  box(side*7.0,-1.56,z,2.1,.035,4.0,mat(0x34383a),false);
+ }
+ for(let z=23;z<36;z+=2.2){
+  box(side*5.65,-1.12,z,.10,.95,.10,fenceMat,false);
+ }
+ box(side*5.65,-.68,29.0,.10,.08,14,fenceMat,false);
+}
+
+// Repeated sodium street lamps cast overlapping pools of warm light along the entire sidewalk.
+for(const side of [-1,1]){
+ for(const z of [24,29,34]){
+  const px=side*4.9;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.065,.095,5.2,12),metal);pole.position.set(px,.9,z);pole.castShadow=true;scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.0,10),metal);arm.rotation.z=Math.PI/2;arm.position.set(px-side*.42,3.35,z);scene.add(arm);
+  const hood=new THREE.Mesh(new THREE.BoxGeometry(.55,.16,.32),metal);hood.position.set(px-side*.82,3.28,z);scene.add(hood);
+  const glow=new THREE.PointLight(0xffd39a,.85,12,2);glow.position.set(px-side*.82,3.0,z);scene.add(glow);
+ }
+}
+
+// A proper research campus: foundation, side wings, roof, front facade around the entrance and perimeter fence.
+const facilityWall=mat(0x555e60,.88), facilityTrim=mat(0x252e32,.6,.3);
+const instituteApron=new THREE.Mesh(new THREE.PlaneGeometry(19,13),mat(0x343a35,.98));
+instituteApron.rotation.x=-Math.PI/2;instituteApron.position.set(0,-1.905,14.0);instituteApron.receiveShadow=true;scene.add(instituteApron);
+// Paved approach from the end of the public road to the institute's front steps.
+const instituteWalk=new THREE.Mesh(new THREE.PlaneGeometry(4.2,7.2),mat(0x555b5a,.92));
+instituteWalk.rotation.x=-Math.PI/2;instituteWalk.position.set(0,-1.565,22.0);
+instituteWalk.receiveShadow=true;scene.add(instituteWalk);
+for(const x of [-2.18,2.18]){
+ box(x,-1.40,22.0,.12,.28,7.2,curb,false);
+}
+for(let z=19.4;z<25.5;z+=1.2)box(0,-1.545,z,3.95,.025,.035,metal,false);
+
+
+box(0,-1.48,14.0,13.5,.42,9.2,concrete);
+box(-6.35,1.45,14.0,.45,5.5,9.0,facilityWall);
+box(6.35,1.45,14.0,.45,5.5,9.0,facilityWall);
+box(0,4.15,14.0,13.2,.38,9.0,facilityWall);
+// Front facade leaves a wide, unobstructed central entrance.
+box(-4.9,1.45,18.55,3.0,5.5,.35,facilityWall);
+box(4.9,1.45,18.55,3.0,5.5,.35,facilityWall);
+box(0,4.05,18.55,6.8,.9,.35,facilityWall);
+box(-1.55,1.45,18.55,.28,2.9,.48,facilityTrim,false);
+box(1.55,1.45,18.55,.28,2.9,.48,facilityTrim,false);
+box(0,2.92,18.55,3.35,.16,.48,facilityTrim,false);
+for(const x of [-5.1,-3.6,3.6,5.1]){
+ box(x,2.25,18.32,.95,1.55,.06,windowGlass,false);
+ box(x,2.25,18.27,1.05,.07,.08,metal,false);
+}
+box(0,4.38,14.0,13.8,.18,9.3,facilityTrim,false);
+for(const x of [-7.4,-6.4,6.4,7.4]){box(x,-.85,14.5,.12,1.35,.12,metal,false);box(x,-.18,14.5,.55,.08,.55,concrete,false);}
+for(let x=-7.4;x<=7.4;x+=.75)box(x,-.7,14.5,.045,1.05,.045,metal,false);
+// Roof-mounted ventilation units and red security beacons.
+for(const x of [-4.5,4.5]){box(x,4.55,13.5,1.5,.45,1.4,metal,false);const beacon=new THREE.PointLight(0x9b2520,.35,5,2);beacon.position.set(x,4.9,13.5);scene.add(beacon);}
+
+// A parked compact car sits beside the curb, outside the player's walking line.
+function parkedCar(x,z,color){
+ const g=new THREE.Group();g.position.set(x,-1.69,z);scene.add(g);
+ const paint=mat(color,.38,.22),rubber=mat(0x080b0d,.98),glass=mat(0x101c22,.18,.35),
+       chrome=mat(0x9aa3a4,.3,.72),lamp=mat(0xe5dfc8,.24,.15),tail=mat(0x7b211e,.35,.12);
+ const add=(geo,m,px,py,pz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ // Lower body, hood and trunk. The front of the vehicle faces toward -Z.
+ add(new THREE.BoxGeometry(1.72,.56,3.72),paint,0,.68,0);
+ add(new THREE.BoxGeometry(1.68,.22,1.02),paint,0,.91,-1.30);
+ add(new THREE.BoxGeometry(1.66,.22,.82),paint,0,.91,1.40);
+ // Rounded-looking cabin built from a roof and four slanted window panels.
+ add(new THREE.BoxGeometry(1.42,.12,1.92),paint,0,1.48,-.12);
+ const frontGlass=add(new THREE.BoxGeometry(1.30,.62,.045),glass,0,1.20,-1.04);frontGlass.rotation.x=-.42;
+ const rearGlass=add(new THREE.BoxGeometry(1.28,.55,.045),glass,0,1.22,.84);rearGlass.rotation.x=.40;
+ for(const side of [-1,1]){
+  const sideGlass=add(new THREE.BoxGeometry(.045,.54,1.52),glass,side*.72,1.20,-.10);
+  sideGlass.rotation.x=0;
+  add(new THREE.BoxGeometry(.055,.06,1.60),chrome,side*.735,.91,-.10);
+  add(new THREE.BoxGeometry(.055,.06,1.60),chrome,side*.735,1.49,-.10);
+  // Door handles and wing mirrors.
+  add(new THREE.BoxGeometry(.12,.055,.20),chrome,side*.87,.78,.15);
+  add(new THREE.BoxGeometry(.18,.12,.22),paint,side*.88,1.18,-.83);
+  for(const wz of [-1.18,1.18]){
+   const tire=add(new THREE.CylinderGeometry(.34,.34,.22,32),rubber,side*.86,.35,wz);tire.rotation.z=Math.PI/2;
+   const rim=add(new THREE.CylinderGeometry(.20,.20,.235,24),chrome,side*.87,.35,wz);rim.rotation.z=Math.PI/2;
+   const hub=add(new THREE.CylinderGeometry(.09,.09,.245,20),metal,side*.88,.35,wz);hub.rotation.z=Math.PI/2;
+  }
+ }
+ // Front/rear bumpers, grille, headlights and tail lights.
+ add(new THREE.BoxGeometry(1.62,.16,.14),chrome,0,.48,-1.88);
+ add(new THREE.BoxGeometry(1.62,.16,.14),chrome,0,.48,1.88);
+ add(new THREE.BoxGeometry(.72,.22,.055),dark,0,.66,-1.89);
+ for(const side of [-1,1]){
+  add(new THREE.BoxGeometry(.34,.16,.07),lamp,side*.59,.78,-1.89);
+  add(new THREE.BoxGeometry(.30,.16,.07),tail,side*.60,.78,1.89);
+ }
+ add(new THREE.BoxGeometry(.48,.12,.035),mat(0xb9bcb6,.7),0,.58,-1.92);
+}
+parkedCar(-6.75,32.5,0x39464a);parkedCar(6.75,25.5,0x55504a);
+
+// A weathered sign marks the destination. The door interaction transitions into the existing facility level.
+// Recessed entrance vestibule. The old wide concrete slab across the doorway
+// was removed because it visually sealed the entrance.
+box(0,-.98,19.15,3.15,.18,1.55,concrete,false);
+box(0,-1.32,18.55,3.15,.18,.65,concrete,false);
+box(-1.45,.05,18.48,.16,2.15,.18,metal,false);
+box(1.45,.05,18.48,.16,2.15,.18,metal,false);
+const instituteDoor=box(0,1.18,18.34,2.55,2.36,.10,mat(0x182326,.35,.45));
+const instituteDoorGlass=box(0,1.25,18.27,1.85,1.75,.045,windowGlass,false);
+const instituteSign=box(0,3.48,18.28,3.25,.42,.12,mat(0x1c292c));
+function storyTarget(mesh,kind){const t=new THREE.Mesh(new THREE.BoxGeometry((kind==='homeDoor'||kind==='institute')?2.4:.46,(kind==='homeDoor'||kind==='institute')?2.8:.38,(kind==='homeDoor'||kind==='institute')?.8:.46),new THREE.MeshBasicMaterial({visible:false}));t.position.copy(mesh.position);t.userData.storyKind=kind;scene.add(t);storyTargets.push(t);return t;}
+const homeDoorTarget=storyTarget(homeDoor,'homeDoor');homeDoorTarget.position.set(0,1.2,42.7);
+const parcelTarget=storyTarget(parcel,'parcel');parcelTarget.position.copy(parcel.position);
+const recorderTarget=storyTarget(recorder,'recorder');recorderTarget.position.copy(recorder.position);
+const photoTarget=storyTarget(photo,'photo');photoTarget.position.copy(photo.position);
+const instituteTarget=storyTarget(instituteDoor,'institute');instituteTarget.position.set(0,1.2,19.05);
+// corridor ribs, pipes, floor panels
+for(let z=-14;z<=12;z+=4){box(-4.25,1.5,z,.18,3,.22,stain);box(4.25,1.5,z,.18,3,.22,stain);box(0,3.0,z,8.5,.12,.2,stain)}
+for(let z=-12;z<=10;z+=3){box(-3.7,2.85,z,.12,.12,2.5,metal,false);box(3.65,2.85,z,.1,.1,2.5,metal,false)}
+// side alcoves and door at far end
+box(0,1.4,-14.8,2.1,2.8,.25,dark);const door=box(0,1.35,-14.55,1.8,2.55,.16,metal);door.userData.door=true;
+box(-2.7,1.15,-5,.8,2.3,.65,dark);box(2.7,1.15,2,.8,2.3,.65,dark);
+// Hideable maintenance lockers in recessed side bays
+const hideSpots=[];
+function makeLocker(x,z,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ const frameMat=mat(0x303a3d,.72,.35),insideMat=mat(0x080d0f,1);
+ const back=new THREE.Mesh(new THREE.BoxGeometry(.92,2.15,.08),insideMat);back.position.set(0,1.08,-.34);g.add(back);
+ for(const sx of [-.5,.5]){const side=new THREE.Mesh(new THREE.BoxGeometry(.08,2.2,.72),frameMat);side.position.set(sx,1.1,0);g.add(side);}
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.08,.08,.72),frameMat);top.position.set(0,2.2,0);g.add(top);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.08,.08,.72),frameMat);base.position.set(0,.04,0);g.add(base);
+ const doorPanel=new THREE.Mesh(new THREE.BoxGeometry(.92,2.05,.045),mat(0x20292c,.7,.45));doorPanel.position.set(0,1.08,.35);g.add(doorPanel);
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.035,.22,.05),metal);handle.position.set(.34,1.08,.39);g.add(handle);
+ const marker=new THREE.Mesh(new THREE.BoxGeometry(.14,.035,.012),mat(0x9c2920,.5));marker.position.set(-.3,1.85,.38);g.add(marker);
+ const target=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.25,.8),new THREE.MeshBasicMaterial({visible:false}));target.position.y=1.1;target.userData.hideSpot=true;target.userData.hideData={x:x-Math.sin(rot)*.1,z:z-Math.cos(rot)*.1,yaw:rot};g.add(target);
+ hideSpots.push(target);
+}
+makeLocker(-3.25,-3.8,Math.PI/2);
+makeLocker(3.25,-10.4,-Math.PI/2);
+
+for(let z=-12;z<=8;z+=6){
+ const lamp=new THREE.PointLight(0xb7d4df, z===0?1.6:1.0,8,2);lamp.position.set(0,2.85,z);scene.add(lamp);
+ const fixture=box(0,3.0,z,1.25,.06,.25,mat(0x9eafb2,.3),false);
+}
+
+// SUBLEVEL 03: a wider laboratory chamber beyond the bulkhead
+box(0,-.16,-24,18,.32,18,floorMat);
+box(0,3.25,-24,18,.3,18,concrete);
+box(-9,1.5,-24,.3,3,18,concrete);box(9,1.5,-24,.3,3,18,concrete);
+box(-5.4,1.5,-33,7.2,3,.3,concrete);box(5.4,1.5,-33,7.2,3,.3,concrete);
+box(-6,1.5,-15,6,3,.3,concrete);box(6,1.5,-15,6,3,.3,concrete);
+for(let x=-7;x<=7;x+=3.5){box(x,3.05,-24,.12,.12,16,metal,false);}
+const labLamp=new THREE.PointLight(0x9db8c0,1.15,14,2);labLamp.position.set(0,2.8,-23);scene.add(labLamp);
+const labRed=new THREE.PointLight(0x8d211b,.75,8,2);labRed.position.set(-7,2.1,-30);scene.add(labRed);
+// Work benches, containment glass and wall-mounted consoles
+box(-5.8,.85,-21,3.2,.18,1.2,metal);box(-5.8,1.45,-21,2.9,1.0,.08,dark);
+box(5.5,.85,-27,3.6,.18,1.3,metal);box(5.5,1.5,-27,3.3,1.1,.08,dark);
+box(0,1.45,-30,4.4,2.6,.12,mat(0x253337,.2,.55),false);
+const labConsole=box(0,1.0,-17.8,1.4,.9,.45,mat(0x26383b,.45,.35));labConsole.userData.labConsole=true;
+const archivePanel=box(-7.1,1.2,-25.7,.12,1.2,1.1,mat(0x26383b,.5,.4));archivePanel.userData.archivePanel=true;
+const sampleCase=box(6.8,.47,-20.8,.8,.94,.55,mat(0x182326,.25,.5));sampleCase.userData.sampleCase=true;
+
+// ISOLATION WING: secured observation chamber beyond SUBLEVEL 03
+const isolationDoor=box(0,1.35,-33.18,2.35,2.55,.16,metal);isolationDoor.userData.isolationDoor=true;
+box(0,-.16,-40,13,.32,14,floorMat);box(0,3.25,-40,13,.3,14,concrete);
+box(-6.5,1.5,-40,.3,3,14,concrete);box(6.5,1.5,-40,.3,3,14,concrete);
+box(0,1.5,-47,13,3,.3,concrete);
+// Reinforced glass partition and the motionless silhouette behind it
+const glass= new THREE.MeshStandardMaterial({color:0x263b40,roughness:.18,metalness:.25,transparent:true,opacity:.32});
+box(0,1.55,-42.6,7.8,2.8,.12,glass,false);
+function createHorrorFigure(material){
+ const g=new THREE.Group();
+ // Procedural mottled skin texture: fine pores and irregular tonal variation break the mannequin look.
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const cx=canvas.getContext('2d');
+ cx.fillStyle='#343b3b';cx.fillRect(0,0,256,256);
+ let seed=9173;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<8500;i++){const v=Math.floor(35+rand()*45),a=.025+rand()*.11;cx.fillStyle=`rgba(${v},${v+4},${v+3},${a})`;const r=.3+rand()*1.8;cx.beginPath();cx.arc(rand()*256,rand()*256,r,0,Math.PI*2);cx.fill();}
+ for(let i=0;i<85;i++){cx.strokeStyle=`rgba(8,13,14,${.025+rand()*.06})`;cx.lineWidth=.5+rand()*1.3;cx.beginPath();let x=rand()*256,y=rand()*256;cx.moveTo(x,y);cx.bezierCurveTo(x+rand()*25,y+rand()*30,x- rand()*25,y+rand()*35,x+rand()*18,y+rand()*50);cx.stroke();}
+ const skinTex=new THREE.CanvasTexture(canvas);skinTex.wrapS=skinTex.wrapT=THREE.RepeatWrapping;skinTex.repeat.set(1.4,1.4);
+ const skin=new THREE.MeshStandardMaterial({color:0x858985,map:skinTex,bumpMap:skinTex,bumpScale:.075,roughness:.96,metalness:0});
+ const shadowSkin=new THREE.MeshStandardMaterial({color:0x4b5350,map:skinTex,bumpMap:skinTex,bumpScale:.09,roughness:1});
+ const socket=new THREE.MeshStandardMaterial({color:0x080b0c,roughness:1});
+ const eye=new THREE.MeshStandardMaterial({color:0x343b39,roughness:.52,metalness:0,emissive:0x000000,emissiveIntensity:0});
+ const add=(geo,ma,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+ const sph=(x,y,z,sx,sy,sz,ma=skin)=>{
+  const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i);
+   const n=1+.018*Math.sin(px*17+py*11+pz*13)+.012*Math.sin(px*31-py*19+pz*7)+.008*Math.cos(py*37+pz*23);
+   pos.setXYZ(i,px*n,py*n,pz*n);
+  }geo.computeVertexNormals();return add(geo,ma,x,y,z,sx,sy,sz);
+ };
+ const limb=(a,b,r1,r2,ma=skin)=>{const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v);const m=add(new THREE.CylinderGeometry(r2,r1,d.length(),32,8,true),ma,...v.clone().add(w).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;};
+ // Natural human-like torso with clavicles, shoulder blades, abdomen and pelvis.
+ sph(0,1.43,0,.29,.39,.20,shadowSkin);sph(0,1.62,-.015,.34,.47,.235,skin);
+ sph(-.025,1.91,-.005,.43,.27,.245,skin);sph(-.34,1.94,0,.205,.205,.205,shadowSkin);sph(.35,1.91,-.015,.22,.22,.22,skin);
+ limb([-.37,1.98,.12],[0,1.91,.18],.045,.035,shadowSkin);limb([.37,1.94,.12],[0,1.91,.18],.045,.035,shadowSkin);
+ // Subtle rib cage contours and abdominal planes, not cartoon-like raised bars.
+ for(let i=0;i<3;i++){const y=1.73-i*.145;sph(-.15,y,.174,.15,.018,.018,shadowSkin);sph(.15,y-.012,.174,.15,.017,.018,shadowSkin);}
+ sph(0,1.12,.015,.235,.22,.17,skin);sph(0,.94,.005,.27,.17,.19,shadowSkin);
+ // Slender neck and asymmetrical skull with brow, cheekbones, nose and a defined jaw.
+ limb([0,2.02,0],[.045,2.38,.08],.105,.075,shadowSkin);
+ sph(.035,2.56,.105,.178,.255,.17,skin).rotation.x=-.12;
+ sph(.035,2.405,.19,.145,.105,.12,shadowSkin);sph(-.105,2.52,.205,.075,.09,.055,skin);sph(.17,2.49,.19,.07,.095,.06,skin);
+ sph(-.065,2.665,.225,.085,.045,.055,shadowSkin);sph(.125,2.645,.225,.085,.045,.055,shadowSkin);
+ sph(-.065,2.62,.263,.047,.034,.02,socket);sph(.125,2.60,.263,.047,.034,.02,socket);
+ sph(-.065,2.62,.281,.018,.018,.012,eye);sph(.125,2.60,.281,.018,.018,.012,eye);
+ sph(.03,2.52,.263,.028,.075,.035,shadowSkin);sph(.03,2.445,.268,.075,.025,.022,socket);
+ // Ears and tendons help the head read as an organic body at close range.
+ sph(-.15,2.55,.08,.035,.075,.055,shadowSkin);sph(.215,2.53,.08,.035,.075,.055,shadowSkin);
+ limb([-.04,2.34,.13],[-.08,2.05,.16],.025,.018,shadowSkin);
+ // Long arms with distinct deltoids, elbows, forearms, wrists and five fingers.
+ for(const side of [-1,1]){
+  const sy=side===-1?1.94:1.91; sph(side*.43,sy,0,.205,.225,.205,skin);
+  limb([side*.43,sy,0],[side*.57,1.30,.025],.135,.09,skin);sph(side*.57,1.30,.025,.095,.105,.095,shadowSkin);
+  limb([side*.57,1.30,.025],[side*.68,.39,.09],.09,.047,skin);sph(side*.68,.38,.09,.052,.075,.055,shadowSkin);
+  limb([side*.68,.39,.09],[side*.70,.23,.12],.048,.04,shadowSkin);sph(side*.70,.18,.13,.07,.105,.045,skin);
+  for(let f=0;f<5;f++){const spread=(f-2)*.034;const len=f===0||f===4?.19:.25;limb([side*.70+spread,.14,.15],[side*.70+spread*1.35,.14-len,.19],.018,.009,skin);}
+ }
+ // Uneven thighs, knees, calves, ankles and feet with weight-bearing proportions.
+ for(const side of [-1,1]){
+  sph(side*.145,.82,0,.145,.25,.15,skin);sph(side*.15,.57,.005,.115,.13,.12,shadowSkin);
+  limb([side*.15,.59,.005],[side*.19,.18,.025],.105,.055,skin);sph(side*.19,.17,.025,.06,.08,.065,shadowSkin);
+  sph(side*.20,.075,.13,.115,.065,.21,skin);
+ }
+ // Skin folds and shallow irregular marks; avoid bright, toy-like accents.
+ for(let i=0;i<8;i++){const y=1.22+i*.105;sph(i%2?-.19:.17,y,-.205,.095,.012,.012,i%3?shadowSkin:skin);}
+ // Subtle anatomical landmarks: clavicles, tendons, knuckles, tendons and uneven skin folds.
+ limb([-.34,1.98,.18],[0,1.88,.205],.026,.018,shadowSkin);limb([.34,1.96,.18],[0,1.88,.205],.026,.018,shadowSkin);
+ limb([-.12,2.30,.12],[-.17,2.08,.17],.025,.014,skin);limb([.12,2.30,.12],[.18,2.07,.17],.025,.014,shadowSkin);
+ for(const side of [-1,1]){
+  for(let f=0;f<4;f++){const xx=side*.70+(f-1.5)*.032;sph(xx,.105,.19,.025,.032,.025,shadowSkin);}
+  sph(side*.70,.21,.205,.065,.045,.055,skin);
+  // Tendon ridges on forearms and calves are deliberately low contrast.
+  limb([side*.54,1.18,.075],[side*.66,.48,.12],.012,.009,shadowSkin);
+  limb([side*.16,.55,.105],[side*.19,.19,.09],.012,.008,shadowSkin);
+ }
+ return g;
+}
+const specimenMat=mat(0x080b0c,.94);
+const specimen=createHorrorFigure(specimenMat);specimen.position.set(0,0,-44.1);scene.add(specimen);
+const chamberLamp=new THREE.PointLight(0x9bb6bf,.85,12,2);chamberLamp.position.set(0,2.8,-39);scene.add(chamberLamp);
+const chamberAlarm=new THREE.PointLight(0x8d1717,0,10,2);chamberAlarm.position.set(0,2.3,-44);scene.add(chamberAlarm);
+const chamberPanel=box(3.9,1.15,-36.1,.18,1.25,.9,mat(0x26383b,.45,.45));chamberPanel.userData.chamberPanel=true;
+
+const redLamp=new THREE.PointLight(0x9c2920,.9,5,2);redLamp.position.set(-3.6,2.5,-8);scene.add(redLamp);
+const flashlight=new THREE.SpotLight(0xe1f0f5,32,18,Math.PI/7,.45,1.4);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight,flashlight.target);scene.add(camera);
+const note=box(-1.5,.82,-9,.38,.025,.26,mat(0xc1b58e,.95),false);note.userData.note=true;
+const terminal=box(2.8,1.1,-13.8,.65,.9,.35,mat(0x182326,.5,.3));terminal.userData.terminal=true;
+// UNKNOWN: a distant, unnaturally proportioned humanoid silhouette
+// UNKNOWN: an unnaturally tall, forward-leaning figure with elongated limbs.
+const unknownMat=mat(0x171b1c,.97);
+const unknown=createHorrorFigure(unknownMat);unknown.name='UNKNOWN';
+unknown.scale.set(1.08,1.04,1.08);
+unknown.position.set(.9,0,-11.8);unknown.visible=false;scene.add(unknown);
+const threatHud=document.querySelector('#threat');
+let audioCtx=null,footstepClock=0,playerMoving=false,playerRunning=false;
+function initAudio(){if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}if(audioCtx?.state==='suspended')audioCtx.resume();}
+function footstepSound(running=false){
+ if(!audioCtx)return;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type='sine';osc.frequency.setValueAtTime(running?78:58,audioCtx.currentTime);
+ osc.frequency.exponentialRampToValueAtTime(32,audioCtx.currentTime+.09);
+ gain.gain.setValueAtTime((running?.055:.028)*(gameSettings.se/80),audioCtx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.11);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.12);
+}
+const visionRay=new THREE.Raycaster();
+let suspicion=0,lastEnemyCue=0;
+let unknownState='dormant',unknownTimer=0,unknownNotice=false,unknownSearchTarget=null;
+const patrolPoints=[new THREE.Vector3(.9,0,-11.8),new THREE.Vector3(-.9,0,-9.4),new THREE.Vector3(.7,0,-7.8)];
+let patrolIndex=0;
+const unknownLamp=new THREE.PointLight(0x4b0907,.0,3,2);unknown.add(unknownLamp);unknownLamp.position.set(0,2.1,0);
+
+let yaw=0,pitch=0,keys={},started=false,lightOn=true,doorOpen=false,foundNote=false,near=null;
+let posture='stand',stamina=100,runHeld=false,gamepadWasA=false,gamepadWasX=false,gamepadWasCrouch=false;
+const staminaFill=document.querySelector('#staminaFill');
+const hud=document.querySelector('#hud'),prompt=document.querySelector('#prompt'),message=document.querySelector('#message'),battery=document.querySelector('#battery');
+const SAVE_KEY='the_last_signal_save_v1';
+let playSeconds=0,lastSaveAt=0,archiveRead=false,accessCard=false,labPower=false,isolationOpen=false,signalDecoded=false,isHidden=false,currentHideSpot=null,preHidePosition=null;
+function saveGame(label='オートセーブ'){
+ const data={x:camera.position.x,y:camera.position.y,z:camera.position.z,yaw,pitch,posture,stamina,lightOn,doorOpen,foundNote,objective:document.querySelector('#objective').textContent,playSeconds,archiveRead,accessCard,labPower,isolationOpen,signalDecoded,isHidden,unknownState,unknownX:unknown.position.x,unknownZ:unknown.position.z,chapter:1,storyPhase,parcelRead,recorderRead,photoRead,homeDoorOpen,savedAt:new Date().toISOString()};
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));document.querySelector('#saveStatus').textContent=label+'：'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});lastSaveAt=Date.now();return true;}
+ catch(e){document.querySelector('#saveStatus').textContent='セーブ失敗';return false;}
+}
+function loadGame(){
+ try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;const d=JSON.parse(raw);
+ camera.position.set(d.x??0,d.y??1.65,d.z??54);yaw=d.yaw??0;pitch=d.pitch??0;storyPhase=d.storyPhase||'home';parcelRead=!!d.parcelRead;recorderRead=!!d.recorderRead;photoRead=!!d.photoRead;homeDoorOpen=!!d.homeDoorOpen;homeDoor.rotation.y=homeDoorOpen?-.9:0;homeDoor.position.x=homeDoorOpen?-.8:0;posture=d.posture??'stand';stamina=d.stamina??100;lightOn=d.lightOn??true;doorOpen=!!d.doorOpen;foundNote=!!d.foundNote;playSeconds=d.playSeconds??0;archiveRead=!!d.archiveRead;accessCard=!!d.accessCard;labPower=!!d.labPower;isolationOpen=!!d.isolationOpen;signalDecoded=!!d.signalDecoded;isHidden=false;document.querySelector('#hideOverlay').style.display='none';unknownState=d.unknownState||'dormant';unknown.position.set(d.unknownX??.9,0,d.unknownZ??-11.8);unknown.visible=unknownState!=='dormant';
+ door.rotation.y=doorOpen?-.95:0;door.position.x=doorOpen?-.8:0;isolationDoor.position.x=isolationOpen?-.95:0;specimen.visible=!!labPower;flashlight.visible=lightOn;battery.textContent='LIGHT：'+(lightOn?'ON':'OFF');
+ document.querySelector('#objective').textContent=d.objective||(storyPhase==='home'?'OBJECTIVE：届いた荷物を調べる':storyPhase==='outside'?'OBJECTIVE：山奥の研究所へ向かう':'OBJECTIVE：届いた荷物を調べる');
+ document.querySelector('#saveStatus').textContent='前回：'+new Date(d.savedAt).toLocaleString('ja-JP');return true;
+ }catch(e){return false;}
+}
+const hasSave=(()=>{try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}})();
+document.querySelector('#continue').disabled=!hasSave;
+
+function say(t){message.textContent=t;message.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.display='none',3200)}
+function toggleLight(){lightOn=!lightOn;flashlight.visible=lightOn;battery.textContent='LIGHT：'+(lightOn?'ON':'OFF')}
+function interact(){
+ if(isHidden){
+   isHidden=false;document.querySelector('#hideOverlay').style.display='none';
+   if(preHidePosition)camera.position.copy(preHidePosition);
+   camera.position.y=posture==='crawl'?.55:posture==='crouch'?1.05:1.65;
+   currentHideSpot=null;preHidePosition=null;say('隠れ場所から出た。周囲を確認しよう。');saveGame('退出時オートセーブ');return;
+ }
+ if(!near)return;
+ if(near.userData.hideSpot){
+   const d=near.userData.hideData;isHidden=true;currentHideSpot=near;
+   preHidePosition=camera.position.clone();
+   camera.position.set(d.x,1.2,d.z);yaw=d.yaw;pitch=0;
+   document.querySelector('#hideOverlay').style.display='flex';
+   say('中に入った。足音が遠ざかるまで動かない方がいい。');saveGame('隠れ場所でオートセーブ');return;
+ }
+ if(near.userData.storyKind==='parcel'){parcelRead=true;say('差出人不明の小包。中には父が使っていた古い携帯端末が入っている。父は5年前、白嶺研究所の事故調査に向かったまま消息を絶っていた。');document.querySelector('#objective').textContent='OBJECTIVE：古い端末と写真を確認する';saveGame('荷物確認');}
+ else if(near.userData.storyKind==='recorder'){recorderRead=true;say('端末の未送信メッセージ：「もしこれを見つけたなら、研究所には近づくな。だが真実を知りたいなら、最後の信号を探してくれ。」父の声だ。');document.querySelector('#objective').textContent='OBJECTIVE：写真の研究所名を確認する';saveGame('端末確認');}
+ else if(near.userData.storyKind==='photo'){photoRead=true;say('写真の裏に「白嶺研究所・地下03区画」と書かれている。撮影日は父が失踪した日の前日。裏面には元同僚の連絡先も残されていた。父の手掛かりはここにしかない。');document.querySelector('#objective').textContent='OBJECTIVE：玄関から白嶺研究所へ向かう';saveGame('写真確認');}
+ else if(near.userData.storyKind==='homeDoor'){if(parcelRead&&recorderRead&&photoRead){homeDoorOpen=true;homeDoor.rotation.y=-.9;homeDoor.position.x=-.8;storyPhase='outside';camera.position.set(0,1.65,41.2);yaw=0;pitch=0;say('父の失踪と未送信メッセージの真相を確かめるため、白嶺研究所へ向かう。');document.querySelector('#objective').textContent='OBJECTIVE：山道の先にある白嶺研究所へ向かう';saveGame('自宅出発');}else say('まずは届いた荷物の中身をすべて確認しよう。');}
+ else if(near.userData.storyKind==='institute'){storyPhase='lab';camera.position.set(0,1.65,7);yaw=0;pitch=0;unknownState='dormant';unknown.visible=false;say('白嶺研究所。父が最後に残した信号を追うため、内部へ入る。入口の扉が背後で閉まった。');document.querySelector('#objective').textContent='OBJECTIVE：施設の奥へ進み、信号の発信源を調べる';saveGame('研究所到着');}
+ else if(near.userData.door){doorOpen=!doorOpen;door.rotation.y=doorOpen?-.95:0;door.position.x=doorOpen?-.8:0;say(doorOpen?'扉が開いた。奥から低い機械音が聞こえる。':'扉を閉めた。');}
+ else if(near.userData.note){foundNote=true;if(unknownState==='dormant'){unknownState='watching';unknown.visible=true;}say('記録メモ：「信号は外部からではない。施設の内部から発信されている。」');document.querySelector('#objective').textContent='OBJECTIVE：管理室の端末を調べる';}
+ else if(near.userData.archivePanel){
+ archiveRead=true;
+ say('研究記録 03-A：対象は人間の行動を模倣する。視線よりも音への反応が早い。');
+ document.querySelector('#objective').textContent='OBJECTIVE：保管ケースから認証カードを回収する';
+ }else if(near.userData.sampleCase){
+ if(archiveRead){accessCard=true;sampleCase.material=mat(0x31453b,.35,.4);say('保管ケースが開いた。認証カードを入手した。');document.querySelector('#objective').textContent='OBJECTIVE：管理端末で認証する';}
+ else say('保管ケースはロックされている。研究記録を確認する必要がある。');
+ }else if(near.userData.labConsole){
+ if(accessCard){labPower=true;say('認証成功。地下03区画の記録が復号された。信号は施設内の隔離区画から発信されている。');document.querySelector('#objective').textContent='OBJECTIVE：隔離区画への通路を探す';}
+ else say('管理端末：認証カードを提示してください。');
+ }else if(near.userData.isolationDoor){
+ if(labPower){isolationOpen=!isolationOpen;isolationDoor.position.x=isolationOpen?-.95:0;say(isolationOpen?'隔離区画のロックが解除された。ガラス越しに何かが立っている。':'隔離区画の扉を閉じた。');document.querySelector('#objective').textContent=isolationOpen?'OBJECTIVE：隔離区画の端末を調べる':'OBJECTIVE：隔離区画へ進む';}
+ else say('隔離区画：アクセス拒否。地下03管理端末で認証してください。');
+ }else if(near.userData.chamberPanel){
+ if(isolationOpen){signalDecoded=true;chamberAlarm.intensity=1.6;specimen.visible=true;say('記録再生：対象は隔離中に消失した。現在の監視映像には、対象がガラスの内側に映っている。……だが、センサーは外側の動きを検知している。');document.querySelector('#objective').textContent='OBJECTIVE：隔離区画から離れ、施設の信号を追う';saveGame('隔離区画イベント後オートセーブ');}
+ else say('端末は隔離区画のロック中は操作できない。');
+ }else if(near.userData.terminal){if(foundNote){say('端末に記録が残っている…… SIGNAL SOURCE：SUBLEVEL 03');document.querySelector('#objective').textContent='OBJECTIVE：信号の発信源を特定した';}else say('端末はロックされている。何か手掛かりが必要だ。');}
+}
+
+const SETTINGS_KEY='the_last_signal_settings_v1';
+const defaultSettings={orientation:'landscape',control:'keyboard',se:80,music:55,musicOn:true};
+let gameSettings={...defaultSettings};
+function loadSettings(){
+ try{gameSettings={...defaultSettings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')};}catch(e){gameSettings={...defaultSettings};}
+ applySettingsUI();
+}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(gameSettings));}catch(e){}}
+function applySettingsUI(){
+ document.querySelectorAll('.choice[data-setting]').forEach(b=>b.classList.toggle('active',gameSettings[b.dataset.setting]===b.dataset.value));
+ document.querySelector('#seVolume').value=gameSettings.se;document.querySelector('#seValue').textContent=gameSettings.se+'%';
+ document.querySelector('#musicVolume').value=gameSettings.music;document.querySelector('#musicValue').textContent=gameSettings.music+'%';
+ document.querySelector('#musicToggle').textContent=gameSettings.musicOn?'ON':'OFF';
+ document.querySelector('#musicToggle').classList.toggle('active',gameSettings.musicOn);
+}
+loadSettings();
+document.querySelectorAll('.choice[data-setting]').forEach(b=>b.addEventListener('click',()=>{
+ gameSettings[b.dataset.setting]=b.dataset.value;saveSettings();applySettingsUI();
+ if(b.dataset.setting==='orientation'&&screen.orientation?.lock){screen.orientation.lock(b.dataset.value==='portrait'?'portrait':'landscape').catch(()=>{});}
+}));
+document.querySelector('#seVolume').addEventListener('input',e=>{gameSettings.se=+e.target.value;saveSettings();applySettingsUI();});
+document.querySelector('#musicVolume').addEventListener('input',e=>{gameSettings.music=+e.target.value;saveSettings();applySettingsUI();});
+document.querySelector('#musicToggle').onclick=()=>{gameSettings.musicOn=!gameSettings.musicOn;saveSettings();applySettingsUI();};
+// Menu handlers are installed in the standalone script below.
+function start(){initAudio();started=true;document.querySelector('#intro').style.display='none';hud.style.display='block';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.();say('施設内に入った。まずは周囲を調べよう。')}
+window.startNewGame=()=>{camera.position.set(0,1.65,54.0);yaw=0;pitch=0;posture='stand';stamina=100;storyPhase='home';parcelRead=false;recorderRead=false;photoRead=false;homeDoorOpen=false;homeDoor.rotation.y=0;homeDoor.position.x=0;doorOpen=false;foundNote=false;archiveRead=false;accessCard=false;labPower=false;isolationOpen=false;signalDecoded=false;isolationDoor.position.x=0;specimen.visible=false;chamberAlarm.intensity=0;unknown.visible=false;unknownState='dormant';document.querySelector('#objective').textContent='OBJECTIVE：届いた荷物を調べる';start();say('午後。主人公の自宅に、差出人の書かれていない小包が届いた。');saveGame('プロローグ開始');};
+window.continueGame=()=>{if(loadGame()){start();say('前回の調査地点から再開します。');}else alert('セーブデータを読み込めませんでした。');};
+document.querySelector('#saveBtn').onclick=()=>{if(started){saveGame('手動セーブ');say('調査状況を保存しました。');}};
+addEventListener('pagehide',()=>{if(started)saveGame('終了時オートセーブ');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)saveGame('中断時オートセーブ');});
+document.addEventListener('pointerlockchange',()=>{});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.25,Math.min(1.25,pitch));}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleLight();if(e.code==='KeyC')posture=posture==='crouch'?'stand':'crouch';if(e.code==='KeyZ')posture=posture==='crawl'?'stand':'crawl';});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+const ray=new THREE.Raycaster();
+function checkTarget(){if(isHidden){near=null;prompt.style.display='none';return;}ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects([door,note,terminal,archivePanel,sampleCase,labConsole,isolationDoor,chamberPanel,...hideSpots,...storyTargets],false);near=hits.length&&hits[0].distance<2.8?hits[0].object:null;prompt.textContent=near?.userData.hideSpot?'E：隠れる':near?.userData.storyKind?'調べる':'E：調べる';prompt.style.display=near?'block':'none';}
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub'),look=document.querySelector('#look');let moveTouch=null,lookTouch=null,moveX=0,moveY=0,lastLook=null;
+stick.addEventListener('pointerdown',e=>{moveTouch=e.pointerId;stick.setPointerCapture(e.pointerId);});
+stick.addEventListener('pointermove',e=>{if(e.pointerId!==moveTouch)return;const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,48/(len||1));moveX=dx*s/48;moveY=dy*s/48;nub.style.transform=`translate(${moveX*35}px,${moveY*35}px)`;});
+function resetStick(e){if(e.pointerId===moveTouch){moveTouch=null;moveX=moveY=0;nub.style.transform=''}}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+look.addEventListener('pointerdown',e=>{lookTouch=e.pointerId;lastLook={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(e.pointerId!==lookTouch||!lastLook)return;const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.005));});
+look.addEventListener('pointerup',()=>{lookTouch=null;lastLook=null});look.addEventListener('pointercancel',()=>{lookTouch=null;lastLook=null});
+document.querySelector('#interactBtn').onclick=interact;document.querySelector('#flashBtn').onclick=toggleLight;
+function toggleHideTouch(){if(isHidden){interact();return;}const p=new THREE.Vector3(camera.position.x,0,camera.position.z);let best=null,dist=2.7;for(const h of hideSpots){const d=p.distanceTo(h.getWorldPosition(new THREE.Vector3()));if(d<dist){dist=d;best=h;}}if(best){near=best;interact();}else say('近くに隠れられるロッカーがありません。');}
+document.querySelector('#hideBtn').onclick=toggleHideTouch;
+const runBtn=document.querySelector('#runBtn');
+runBtn.addEventListener('pointerdown',e=>{runHeld=true;runBtn.setPointerCapture(e.pointerId)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>runBtn.addEventListener(ev,()=>runHeld=false));
+document.querySelector('#crouchBtn').onclick=()=>posture=posture==='crouch'?'stand':'crouch';
+document.querySelector('#crawlBtn').onclick=()=>posture=posture==='crawl'?'stand':'crawl';
+function pollGamepad(){
+ const pads=navigator.getGamepads?navigator.getGamepads():[];
+ const gp=Array.from(pads).find(p=>p&&p.connected);
+ if(!gp)return {x:0,y:0,lx:0,ly:0,run:false};
+ const dz=v=>Math.abs(v)<.16?0:v;
+ const x=dz(gp.axes[0]||0),y=dz(gp.axes[1]||0),lx=dz(gp.axes[2]||0),ly=dz(gp.axes[3]||0);
+ const a=!!gp.buttons[0]?.pressed, xbtn=!!gp.buttons[2]?.pressed;
+ if(a&&!gamepadWasA)interact(); if(xbtn&&!gamepadWasX)toggleLight();
+ gamepadWasA=a;gamepadWasX=xbtn;
+ const crouch=!!gp.buttons[4]?.pressed;
+ if(crouch&&!gamepadWasCrouch)posture=posture==='crouch'?'stand':'crouch';
+ gamepadWasCrouch=crouch;
+ if(gp.buttons[1]?.pressed)posture='crawl';
+ else if(posture==='crawl'&&!gp.buttons[1]?.pressed)posture='stand';
+ return {x,y,lx,ly,run:!!gp.buttons[7]?.pressed||!!gp.buttons[5]?.pressed};
+}
+function updateUnknown(dt){
+ const player=new THREE.Vector3(camera.position.x,0,camera.position.z);
+ const pos=unknown.position;const dist=pos.distanceTo(player);unknown.rotation.z=Math.sin(performance.now()*.0011)*.025;unknown.rotation.x=Math.sin(performance.now()*.0008)*.018;
+ const toPlayer=player.clone().sub(pos);toPlayer.y=0;
+ const forward=new THREE.Vector3(Math.sin(unknown.rotation.y),0,Math.cos(unknown.rotation.y));
+ const facing=toPlayer.lengthSq()>0?forward.dot(toPlayer.clone().normalize()):1;
+ // Visual detection: the creature must be nearby, roughly facing the player, and have a clear line of sight.
+ let hasSight=false;
+ if(!isHidden&&unknown.visible&&dist<9&&facing>.25){
+   const origin=pos.clone().add(new THREE.Vector3(0,2.15,0));
+   const target=camera.position.clone();target.y=Math.max(1.0,target.y);
+   const rayDir=target.sub(origin).normalize();
+   visionRay.set(origin,rayDir);visionRay.far=dist;
+   const hits=visionRay.intersectObjects(scene.children,true);
+   hasSight=hits.some(hit=>{
+     let obj=hit.object;
+     while(obj&&obj!==unknown)obj=obj.parent;
+     return obj===unknown;
+   });
+ }
+ // Hearing: running is loud, walking is noticeable nearby, crouching/crawling is quiet.
+ const hearingRadius=isHidden?0:playerRunning?11:playerMoving?(posture==='stand'?5.2:1.8):0;
+ const heard=hearingRadius>0&&dist<hearingRadius;
+ if(unknownState==='dormant'&&camera.position.z<-2.5){
+   unknownState='watching';unknown.visible=true;
+   if(!unknownNotice){say('遠くで、何かが横切った気がした。');unknownNotice=true;}
+ }
+ if(isHidden){
+   if(unknownState==='pursuit'){unknownState='searching';unknownTimer=0;unknownSearchTarget=pos.clone();}
+ }else if(unknownState==='watching'){
+   unknownTimer+=dt;
+   const target=patrolPoints[patrolIndex];
+   const d=target.clone().sub(pos);d.y=0;
+   if(d.length()<.35)patrolIndex=(patrolIndex+1)%patrolPoints.length;
+   else pos.addScaledVector(d.normalize(),.42*dt);
+   if(hasSight||heard){
+     suspicion=Math.min(1,suspicion+dt*(hasSight?0.42:playerRunning?.35:.12));
+     if(suspicion>=.8){
+       unknownState='pursuit';unknownTimer=0;suspicion=0;
+       say(hasSight?'UNKNOWNがこちらを向いた。走って逃げろ！':'足音に反応したようだ……。');
+     }
+   }else suspicion=Math.max(0,suspicion-dt*.16);
+ }else if(unknownState==='pursuit'&&!isHidden){
+   const d=player.clone().sub(pos);d.y=0;
+   if(d.length()>0.01){pos.addScaledVector(d.normalize(),2.65*dt);unknown.rotation.y=Math.atan2(d.x,d.z);}
+   unknownTimer+=dt;
+   if(dist>12){unknownState='searching';unknownTimer=0;unknownSearchTarget=player.clone();}
+   if(dist<1.15){
+     say('UNKNOWNに見つかった。近くの隠れ場所へ逃げろ！');
+     unknownState='searching';unknownTimer=0;
+     unknownSearchTarget=new THREE.Vector3(camera.position.x+((Math.random()-.5)*5),0,camera.position.z-7);
+   }
+ }else if(unknownState==='searching'){
+   unknownTimer+=dt;
+   if(unknownSearchTarget){
+     const d=unknownSearchTarget.clone().sub(pos);d.y=0;
+     if(d.length()>.45)pos.addScaledVector(d.normalize(),1.05*dt);
+   }
+   if(unknownTimer>8){unknownState='watching';unknownTimer=0;}
+ }
+ if(unknown.visible){
+   if(unknownState!=='pursuit'){
+     const desired=Math.atan2(player.x-pos.x,player.z-pos.z);
+     let delta=((desired-unknown.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
+     unknown.rotation.y+=delta*Math.min(1,dt*.35);
+   }
+   unknownLamp.intensity=unknownState==='pursuit'?.18:0;
+ }
+ threatHud.style.display=!isHidden&&dist<8&&unknown.visible?'block':'none';
+ threatHud.textContent=unknownState==='pursuit'?'UNKNOWN IS APPROACHING':suspicion>.25?'IT HEARD YOU':'UNKNOWN IS NEAR';
+}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ const outdoor=storyPhase==='outside';nightSky.visible=outdoor;stars.visible=outdoor;moon.visible=outdoor;
+ scene.fog.density=outdoor?.010:.055;scene.background.set(outdoor?0x071225:0x080d10);
+ if(!started){
+   const t=performance.now()*.00012;
+   camera.position.set(Math.sin(t)*1.15,1.72+Math.sin(t*1.7)*.045,6.6+Math.cos(t)*.65);
+   yaw=Math.sin(t*.72)*.12;pitch=Math.sin(t*1.1)*.018;
+   camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ }
+ if(started){
+ playSeconds+=dt;if(Date.now()-lastSaveAt>10000)saveGame('オートセーブ');updateUnknown(dt);
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ const gp=pollGamepad();
+ yaw-=gp.lx*.035;pitch=THREE.MathUtils.clamp(pitch-gp.ly*.03,-1.25,1.25);
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=new THREE.Vector3();
+ if(keys.KeyW)dir.add(forward);if(keys.KeyS)dir.sub(forward);if(keys.KeyD)dir.add(right);if(keys.KeyA)dir.sub(right);
+ dir.x+=right.x*(moveX+gp.x)-forward.x*(moveY+gp.y);dir.z+=right.z*(moveX+gp.x)-forward.z*(moveY+gp.y);
+ const wantsRun=!isHidden&&(keys.ShiftLeft||keys.ShiftRight||runHeld||gp.run)&&posture==='stand'&&stamina>0;
+ if(wantsRun)stamina=Math.max(0,stamina-2*dt);else stamina=Math.min(100,stamina+(posture==='stand'?3.5:4)*dt);
+ playerMoving=!isHidden&&dir.lengthSq()>.01;playerRunning=playerMoving&&wantsRun;
+ if(!isHidden&&dir.lengthSq()>0){dir.normalize();const speed=posture==='crawl'?0.85:posture==='crouch'?1.25:wantsRun?3.35:2.15;camera.position.addScaledVector(dir,speed*dt);}
+ if(playerMoving){footstepClock-=dt;if(footstepClock<=0){footstepSound(playerRunning);footstepClock=playerRunning?.29:posture==='stand'?.48:.78;}}
+ else footstepClock=0;
+ const stairT=storyPhase==='outside'?THREE.MathUtils.clamp((42.2-camera.position.z)/8.4,0,1):0;
+ const groundDrop=stairT*1.78;const targetY=(posture==='crawl'?0.55:posture==='crouch'?1.05:1.65)-groundDrop;
+ camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetY,Math.min(1,dt*8));
+ staminaFill.style.width=stamina+'%';
+ const roomLimit=storyPhase==='home'?3.85:storyPhase==='outside'?2.35:(camera.position.z<-15?8.15:3.75);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-roomLimit,roomLimit);if(storyPhase==='home')camera.position.z=THREE.MathUtils.clamp(camera.position.z,45.2,54.4);else if(storyPhase==='outside')camera.position.z=THREE.MathUtils.clamp(camera.position.z,15.8,42.4);else camera.position.z=THREE.MathUtils.clamp(camera.position.z,-46.2,13.5);document.querySelector('#hideBtn').textContent=isHidden?'出る':'隠れる';document.querySelector('#hideBtn').style.borderColor=isHidden?'#d7e5e8':'#ffffff77';
+ checkTarget();
+ // subtle light instability
+ flashlight.intensity=lightOn?(31+Math.sin(performance.now()*.003)*.45):0;
+ }renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+    })();
+  }
+  let loadAttempt=0;
+  function load(i){
+    if(i>=sources.length){showFailure();return;}
+    loadAttempt++;
+    const thisAttempt=loadAttempt;
+    const tag=document.createElement('script');
+    let settled=false;
+    const next=()=>{
+      if(settled)return;
+      settled=true;
+      tag.remove();
+      load(i+1);
+    };
+    tag.src=sources[i];
+    tag.async=true;
+    tag.onload=()=>{
+      if(settled)return;
+      settled=true;
+      if(window.THREE && window.THREE.WebGLRenderer) boot();
+      else {tag.remove();load(i+1);}
+    };
+    tag.onerror=next;
+    const timeout=setTimeout(()=>{if(thisAttempt===loadAttempt)next();},9000);
+    tag.addEventListener('load',()=>clearTimeout(timeout),{once:true});
+    tag.addEventListener('error',()=>clearTimeout(timeout),{once:true});
+    document.head.appendChild(tag);
+  }
+  load(0);
+})();
+</script>
+</body></html>
