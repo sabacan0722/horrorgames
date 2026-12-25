@@ -212,12 +212,14 @@ p{line-height:1.8;color:#c7d0d3}.btn{background:#d9e1e2;color:#101719;border:0;p
 
 <script>
 (function(){
-  // Static hosting friendly loader. Prefer the stable classic build, then try mirrors.
+  // Static hosting friendly loader.
+  // The previous r160 URLs requested three.min.js, which is not supplied by that release.
+  // This game uses the classic global THREE API, so use the compatible r149 classic build.
   const sources = [
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
-    'https://unpkg.com/three@0.160.0/build/three.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
+    'https://unpkg.com/three@0.149.0/build/three.min.js'
   ];
   function showFailure(){
     const root=document.querySelector('#game');
