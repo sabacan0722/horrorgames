@@ -212,17 +212,17 @@ p{line-height:1.8;color:#c7d0d3}.btn{background:#d9e1e2;color:#101719;border:0;p
 
 <script>
 (function(){
-  // Three.js r160 removed the legacy global/UMD build used by this game.
-  // This project uses classic global THREE APIs, so pin to r149.0 and load its UMD build.
+  // Static hosting friendly loader. Prefer the stable classic build, then try mirrors.
   const sources = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js',
     'https://unpkg.com/three@0.149.0/build/three.min.js'
   ];
-  function showFailure(){
+  function showFailure(error){
     const root=document.querySelector('#game');
     const protocol=(location && location.protocol) ? location.protocol : 'unknown';
-    if(root) root.innerHTML='<div style="max-width:720px;margin:8vh auto;padding:24px;color:#fff;background:#111;border:1px solid #53616a;border-radius:12px;font:16px/1.8 system-ui,sans-serif"><h2>3Dエンジンを読み込めません</h2><p>Three.jsの読み込みに失敗しました。</p><p>現在の開き方：<b>'+protocol+'</b></p><p>content: または file: と表示される場合は、index.htmlを直接開かず、HTTPSのWeb公開URLから開いてください。Googleアプリのプレビューではなく、通常のブラウザでWeb公開URLを開いてください。</p><p>https: と表示される場合は、Three.js配信元への接続制限、または端末のWebGL対応を確認してください。</p><p>このゲームは従来型の THREE グローバル変数を使うため、Three.js r149.0 の互換ビルドを読み込みます。</p><p>この案内が出た場合は、ページを再読み込みしても同じ問題が続く可能性があります。</p></div>';
+    if(root) root.innerHTML='<div style="max-width:720px;margin:8vh auto;padding:24px;color:#fff;background:#111;border:1px solid #53616a;border-radius:12px;font:16px/1.8 system-ui,sans-serif"><h2>3Dエンジンを読み込めません</h2><p>Three.jsの読み込み、WebGL初期化、またはゲーム起動処理に失敗しました。</p><p>現在の開き方：<b>'+protocol+'</b></p><p style="color:#ffb4a8;overflow-wrap:anywhere">詳細：'+String(error||'CDN読み込み失敗またはWebGL非対応').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</p><p>content: または file: と表示される場合は、index.htmlを直接開かず、HTTPSのWeb公開URLから開いてください。Googleアプリのプレビューではなく、通常のブラウザでWeb公開URLを開いてください。</p><p>https: と表示される場合は、通信制限・CDNへの接続・WebGL対応を確認してください。</p><p>この案内が出た場合は、ページを再読み込みしても同じ問題が続く可能性があります。</p></div>';
     const start=document.querySelector('#start'); if(start) start.disabled=true;
   }
   function boot(){
@@ -955,7 +955,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
     tag.onload=()=>{
       if(settled)return;
       settled=true;
-      if(window.THREE && window.THREE.WebGLRenderer) boot();
+      if(window.THREE && window.THREE.WebGLRenderer){try{boot();}catch(e){showFailure(e && (e.stack||e.message) || e);}}
       else {tag.remove();load(i+1);}
     };
     tag.onerror=next;
