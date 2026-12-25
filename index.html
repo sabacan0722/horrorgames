@@ -219,10 +219,13 @@ p{line-height:1.8;color:#c7d0d3}.btn{background:#d9e1e2;color:#101719;border:0;p
     'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
     'https://unpkg.com/three@0.160.0/build/three.min.js'
   ];
-  function showFailure(){
+  function showFailure(error){
     const root=document.querySelector('#game');
     const protocol=(location && location.protocol) ? location.protocol : 'unknown';
-    if(root) root.innerHTML='<div style="max-width:720px;margin:8vh auto;padding:24px;color:#fff;background:#111;border:1px solid #53616a;border-radius:12px;font:16px/1.8 system-ui,sans-serif"><h2>3Dエンジンを読み込めません</h2><p>Three.jsの読み込みに失敗しました。</p><p>現在の開き方：<b>'+protocol+'</b></p><p>content: または file: と表示される場合は、index.htmlを直接開かず、HTTPSのWeb公開URLから開いてください。Googleアプリのプレビューではなく、通常のブラウザでWeb公開URLを開いてください。</p><p>https: と表示される場合は、通信制限・CDNへの接続・WebGL対応を確認してください。</p><p>この案内が出た場合は、ページを再読み込みしても同じ問題が続く可能性があります。</p></div>';
+    if(root){
+      root.innerHTML='<div style="max-width:720px;margin:8vh auto;padding:24px;color:#fff;background:#111;border:1px solid #53616a;border-radius:12px;font:16px/1.8 system-ui,sans-serif"><h2>3Dエンジンの起動に失敗しました</h2><p>Three.jsの読み込み、またはゲーム初期化中にエラーが発生しました。</p><p>現在の開き方：<b>'+protocol+'</b></p><p>https: のWeb公開URLを通常のブラウザで開き、通信制限・CDNへの接続・WebGL対応を確認してください。</p><p>下に表示されたエラー内容を確認すると原因を特定できます。</p></div>';
+      if(error){const detail=document.createElement('pre');detail.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:12px auto;padding:14px;max-width:720px;color:#ffd6d6;background:#241719;border:1px solid #75464b;border-radius:8px;font:12px/1.5 monospace';detail.textContent=(error.stack||error.message||String(error));root.appendChild(detail);}
+    }
     const start=document.querySelector('#start'); if(start) start.disabled=true;
   }
   function boot(){
@@ -307,7 +310,7 @@ box(3.75,.95,50.4,.65,1.85,.68,mat(0x737a7b,.5,.2));
 box(-2.8,.32,55.1,2.2,.22,1.8,wood);box(-2.8,.72,55.1,2.1,.55,1.7,mat(0x555d60));
 box(-2.8,1.12,55.1,2.0,.10,1.6,paper);
 
-const stairWall=mat(0x777b78), stairTrim=mat(0x4b5050), stairConcrete=mat(0x666967), railMat=mat(0x343b3c,.48,.62);
+const stairWall=mat(0x777b78), stairTrim=mat(0x4b5050), stairConcrete=mat(0x666967), railMat=mat(0x343b3c,.48,.62), curb=mat(0x9a9b95);
 // Apartment entrance: a small raised landing on the private plot, followed by
 // open exterior steps that meet the sidewalk at ground level (not a covered bridge).
 box(0,-.12,41.7,4.0,.24,2.6,stairConcrete);
@@ -337,7 +340,7 @@ box(0,-1.795,50,12.35,.25,17.35,concrete,false);
 box(0,-1.795,14.0,14.1,.25,9.8,concrete,false);
 
 // Street-level sidewalk and asphalt road, with curbs, drains and painted road markings.
-const asphalt=mat(0x202629),sidewalk=mat(0x777976),curb=mat(0x9a9b95),roadPaint=mat(0xb7b5a8),windowGlass=mat(0x18262b,.22,.25),brickA=mat(0x77736c),brickB=mat(0x555d60);
+const asphalt=mat(0x202629),sidewalk=mat(0x777976),roadPaint=mat(0xb7b5a8),windowGlass=mat(0x18262b,.22,.25),brickA=mat(0x77736c),brickB=mat(0x555d60);
 // Procedural surface maps add weathering and scale cues without external image dependencies.
 function noiseTexture(base,variation,seed=41){const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,512,512);let n=seed;const rnd=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(let i=0;i<18000;i++){const v=Math.floor(rnd()*variation),a=.025+rnd()*.12;q.fillStyle=`rgba(${v},${v},${v},${a})`;const r=.4+rnd()*2.5;q.beginPath();q.arc(rnd()*512,rnd()*512,r,0,Math.PI*2);q.fill();}for(let i=0;i<110;i++){q.strokeStyle=`rgba(8,10,11,${.025+rnd()*.06})`;q.lineWidth=.5+rnd()*1.5;q.beginPath();q.moveTo(rnd()*512,rnd()*512);q.lineTo(rnd()*512,rnd()*512);q.stroke();}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;}
 const facadeTexture=noiseTexture('#77736c',70,113),asphaltTexture=noiseTexture('#292d2f',52,73),pavementTexture=noiseTexture('#777976',42,29);
@@ -997,7 +1000,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
     tag.onload=()=>{
       if(settled)return;
       settled=true;
-      if(window.THREE && window.THREE.WebGLRenderer) boot();
+      if(window.THREE && window.THREE.WebGLRenderer){try{boot();}catch(error){console.error(error);showFailure(error);}}
       else {tag.remove();load(i+1);}
     };
     tag.onerror=next;
