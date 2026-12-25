@@ -41,16 +41,16 @@ p{line-height:1.8;color:#c7d0d3}.btn{background:#d9e1e2;color:#101719;border:0;p
 #nub{position:absolute;width:42px;height:42px;border-radius:50%;background:#dbe6e655;left:34px;top:34px}
 #look{position:absolute;right:0;top:0;width:58%;height:72%;pointer-events:auto;touch-action:none}
 #flashBtn{position:absolute;right:22px;bottom:30px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:14px;border-radius:50%;pointer-events:auto}
-#interactBtn{position:absolute;right:95px;bottom:30px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:14px;border-radius:50%;pointer-events:auto}
+#interactBtn{display:none;position:absolute;right:95px;bottom:30px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:14px;border-radius:50%;pointer-events:auto}
 .touchAction{position:absolute;right:22px;border:1px solid #ffffff77;background:#071014bb;color:#fff;padding:12px;border-radius:12px;pointer-events:auto;font-size:12px}
 #runBtn{right:22px;bottom:105px}#crouchBtn{right:92px;bottom:105px}#crawlBtn{right:162px;bottom:105px}
-#hideBtn{right:162px;bottom:30px;background:#182326eF;border-color:#b7c6c9}
+#hideBtn{display:none;right:162px;bottom:30px;background:#182326eF;border-color:#b7c6c9}
 #stamina{position:absolute;right:20px;top:62px;width:112px;height:5px;background:#ffffff30}#staminaFill{height:100%;width:100%;background:#c7d6d8}
 @media(pointer:coarse){#mobile{display:block}#controls{display:none}}
 #saveBtn{position:absolute;top:20px;right:20px;pointer-events:auto;background:#10191dcc;color:#e8edf0;border:1px solid #829399;padding:9px 12px;font-size:12px}
 #saveStatus{position:absolute;top:62px;right:20px;color:#c4d0d3;background:#05090b99;padding:5px 8px;font-size:10px}
 #continue{margin-left:0;display:inline-block}
-#hideOverlay{position:absolute;inset:0;background:radial-gradient(ellipse at center,#101719 0%,#020405 75%);display:none;align-items:center;justify-content:center;color:#aab8bc;font-size:13px;letter-spacing:.12em;text-align:center}
+#hideOverlay{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);width:max-content;max-width:86%;padding:12px 18px;border:1px solid #a8bbc044;border-radius:10px;background:linear-gradient(90deg,#07101499,#071014cc,#07101499);display:none;align-items:center;justify-content:center;color:#d3dfe1;font-size:13px;letter-spacing:.12em;text-align:center;pointer-events:none;backdrop-filter:blur(2px)}
 #hideOverlay span{display:block;margin-top:12px;color:#718186;font-size:11px;letter-spacing:0}
 
 
@@ -308,8 +308,6 @@ box(-2.8,.32,55.1,2.2,.22,1.8,wood);box(-2.8,.72,55.1,2.1,.55,1.7,mat(0x555d60))
 box(-2.8,1.12,55.1,2.0,.10,1.6,paper);
 
 const stairWall=mat(0x777b78), stairTrim=mat(0x4b5050), stairConcrete=mat(0x666967), railMat=mat(0x343b3c,.48,.62);
-// Materials used by the apartment exit are initialized before the stair geometry.
-const curb=mat(0x9a9b95);
 // Apartment entrance: a small raised landing on the private plot, followed by
 // open exterior steps that meet the sidewalk at ground level (not a covered bridge).
 box(0,-.12,41.7,4.0,.24,2.6,stairConcrete);
@@ -339,7 +337,7 @@ box(0,-1.795,50,12.35,.25,17.35,concrete,false);
 box(0,-1.795,14.0,14.1,.25,9.8,concrete,false);
 
 // Street-level sidewalk and asphalt road, with curbs, drains and painted road markings.
-const asphalt=mat(0x202629),sidewalk=mat(0x777976),roadPaint=mat(0xb7b5a8),windowGlass=mat(0x18262b,.22,.25),brickA=mat(0x77736c),brickB=mat(0x555d60);
+const asphalt=mat(0x202629),sidewalk=mat(0x777976),curb=mat(0x9a9b95),roadPaint=mat(0xb7b5a8),windowGlass=mat(0x18262b,.22,.25),brickA=mat(0x77736c),brickB=mat(0x555d60);
 // Procedural surface maps add weathering and scale cues without external image dependencies.
 function noiseTexture(base,variation,seed=41){const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,512,512);let n=seed;const rnd=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(let i=0;i<18000;i++){const v=Math.floor(rnd()*variation),a=.025+rnd()*.12;q.fillStyle=`rgba(${v},${v},${v},${a})`;const r=.4+rnd()*2.5;q.beginPath();q.arc(rnd()*512,rnd()*512,r,0,Math.PI*2);q.fill();}for(let i=0;i<110;i++){q.strokeStyle=`rgba(8,10,11,${.025+rnd()*.06})`;q.lineWidth=.5+rnd()*1.5;q.beginPath();q.moveTo(rnd()*512,rnd()*512);q.lineTo(rnd()*512,rnd()*512);q.stroke();}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;}
 const facadeTexture=noiseTexture('#77736c',70,113),asphaltTexture=noiseTexture('#292d2f',52,73),pavementTexture=noiseTexture('#777976',42,29);
@@ -425,8 +423,7 @@ function detachedHouse(x,z,flip=1,wallMat=plaster){
  for(const [sx,sz] of [[-2.5,-2.8],[2.5,2.8]]){const bush=add(new THREE.IcosahedronGeometry(.55,1),yardGrass,sx,.55,sz);bush.scale.set(1,.7,1);}
 }
 detachedHouse(-8.4,18.4,1,plaster);
-detachedHouse(8.5,38.0,-1,brickB);
-detachedHouse(-8.6,39.0,1,brickA);
+// The residential edge is intentionally sparse; the route transitions to wooded foothills.
 // Parking bays and property boundary walls separate buildings from the public sidewalk.
 for(const side of [-1,1]){
  for(const z of [24,29,34]){
@@ -449,6 +446,34 @@ for(const side of [-1,1]){
  }
 }
 
+
+// Distant foothills and a wooded approach make the institute feel remote.
+const hillMat=mat(0x18241f,.98), ridgeMat=mat(0x202c27,.98), pineMat=mat(0x17231e,.96), trunkMat=mat(0x332b23);
+for(let i=0;i<13;i++){
+ const side=i%2?1:-1, z=12-(i*4.7), x=side*(13+(i%3)*5), h=9+(i%4)*2.6;
+ const hill=new THREE.Mesh(new THREE.ConeGeometry(8+(i%3)*2,h,7),i%2?hillMat:ridgeMat);
+ hill.position.set(x,h/2-1.9,z-7);hill.rotation.y=i*.7;hill.scale.z=1.6;hill.receiveShadow=true;scene.add(hill);
+}
+function pineTree(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,-1.9,z);g.scale.setScalar(scale);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,2.2,7),trunkMat);trunk.position.y=1.1;g.add(trunk);
+ for(let k=0;k<3;k++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05-k*.19,2.0,8),pineMat);crown.position.y=2.0+k*.92;crown.castShadow=true;g.add(crown);}
+}
+for(let i=0;i<38;i++){
+ const z=12-i*1.35, side=i%2?1:-1;
+ pineTree(side*(7.5+(i%4)*1.3),z,.75+(i%3)*.18);
+}
+// A narrow, irregular mountain track branches from the institute approach.
+const trailMat=mat(0x45483f,.99), trailEdge=mat(0x29352d,.99);
+for(let i=0;i<12;i++){
+ const z=17-i*1.25, x=Math.sin(i*.46)*1.45;
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(3.0,.07,1.45),trailMat);
+ slab.position.set(x,-1.73,z);slab.rotation.y=Math.sin(i*.46)*.18;slab.receiveShadow=true;scene.add(slab);
+ for(const side of [-1,1]){
+  const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.06,0),trailEdge);
+  stone.position.set(x+side*(1.65+(i%2)*.2),-1.68,z+.12);stone.scale.y=.55;scene.add(stone);
+ }
+}
 // A proper research campus: foundation, side wings, roof, front facade around the entrance and perimeter fence.
 const facilityWall=mat(0x555e60,.88), facilityTrim=mat(0x252e32,.6,.3);
 const instituteApron=new THREE.Mesh(new THREE.PlaneGeometry(19,13),mat(0x343a35,.98));
@@ -595,7 +620,7 @@ box(0,1.5,-47,13,3,.3,concrete);
 const glass= new THREE.MeshStandardMaterial({color:0x263b40,roughness:.18,metalness:.25,transparent:true,opacity:.32});
 box(0,1.55,-42.6,7.8,2.8,.12,glass,false);
 function createHorrorFigure(material){
- const g=new THREE.Group();
+ const g=new THREE.Group();g.userData.limbs=[];
  // Procedural mottled skin texture: fine pores and irregular tonal variation break the mannequin look.
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const cx=canvas.getContext('2d');
  cx.fillStyle='#343b3b';cx.fillRect(0,0,256,256);
@@ -615,7 +640,7 @@ function createHorrorFigure(material){
    pos.setXYZ(i,px*n,py*n,pz*n);
   }geo.computeVertexNormals();return add(geo,ma,x,y,z,sx,sy,sz);
  };
- const limb=(a,b,r1,r2,ma=skin)=>{const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v);const m=add(new THREE.CylinderGeometry(r2,r1,d.length(),32,8,true),ma,...v.clone().add(w).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;};
+ const limb=(a,b,r1,r2,ma=skin)=>{const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v);const m=add(new THREE.CylinderGeometry(r2,r1,d.length(),32,8,true),ma,...v.clone().add(w).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.userData.limbs.push({mesh:m,a:v.clone(),b:w.clone()});return m;};
  // Natural human-like torso with clavicles, shoulder blades, abdomen and pelvis.
  sph(0,1.43,0,.29,.39,.20,shadowSkin);sph(0,1.62,-.015,.34,.47,.235,skin);
  sph(-.025,1.91,-.005,.43,.27,.245,skin);sph(-.34,1.94,0,.205,.205,.205,shadowSkin);sph(.35,1.91,-.015,.22,.22,.22,skin);
@@ -732,7 +757,7 @@ function interact(){
  if(near.userData.hideSpot){
    const d=near.userData.hideData;isHidden=true;currentHideSpot=near;
    preHidePosition=camera.position.clone();
-   camera.position.set(d.x,1.2,d.z);yaw=d.yaw;pitch=0;
+   camera.position.set(d.x,1.35,d.z);yaw=d.yaw;pitch=0;
    document.querySelector('#hideOverlay').style.display='flex';
    say('中に入った。足音が遠ざかるまで動かない方がいい。');saveGame('隠れ場所でオートセーブ');return;
  }
@@ -832,7 +857,14 @@ function pollGamepad(){
 }
 function updateUnknown(dt){
  const player=new THREE.Vector3(camera.position.x,0,camera.position.z);
- const pos=unknown.position;const dist=pos.distanceTo(player);unknown.rotation.z=Math.sin(performance.now()*.0011)*.025;unknown.rotation.x=Math.sin(performance.now()*.0008)*.018;
+ const pos=unknown.position;const dist=pos.distanceTo(player);
+ const motionT=performance.now()*.001;
+ const movingEnemy=unknownState==='pursuit'||unknownState==='searching';
+ const gait=movingEnemy?Math.sin(motionT*7.2):Math.sin(motionT*1.35)*.08;
+ unknown.rotation.z=Math.sin(motionT*1.7)*.045+(movingEnemy?Math.sin(motionT*7.2)*.035:0);
+ unknown.rotation.x=Math.sin(motionT*1.1)*.025+(movingEnemy?-.09:0);
+ unknown.position.y=movingEnemy?Math.abs(Math.sin(motionT*7.2))*.035:Math.sin(motionT*1.3)*.012;
+ if(unknown.userData.limbs){unknown.userData.limbs.forEach((part,i)=>{const side=part.a.x<0?-1:1;const arm=part.a.y>1.25;part.mesh.rotation.x=(arm?1:-1)*gait*(arm?.18:.22);part.mesh.rotation.z=arm?side*(.05+Math.abs(gait)*.035):side*.025;});}
  const toPlayer=player.clone().sub(pos);toPlayer.y=0;
  const forward=new THREE.Vector3(Math.sin(unknown.rotation.y),0,Math.cos(unknown.rotation.y));
  const facing=toPlayer.lengthSq()>0?forward.dot(toPlayer.clone().normalize()):1;
@@ -931,6 +963,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  staminaFill.style.width=stamina+'%';
  const roomLimit=storyPhase==='home'?3.85:storyPhase==='outside'?2.35:(camera.position.z<-15?8.15:3.75);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-roomLimit,roomLimit);if(storyPhase==='home')camera.position.z=THREE.MathUtils.clamp(camera.position.z,45.2,54.4);else if(storyPhase==='outside')camera.position.z=THREE.MathUtils.clamp(camera.position.z,15.8,42.4);else camera.position.z=THREE.MathUtils.clamp(camera.position.z,-46.2,13.5);document.querySelector('#hideBtn').textContent=isHidden?'出る':'隠れる';document.querySelector('#hideBtn').style.borderColor=isHidden?'#d7e5e8':'#ffffff77';
  checkTarget();
+ const touchUI=window.matchMedia('(pointer:coarse)').matches;
+ if(touchUI){
+   const hideAvailable=!!near?.userData.hideSpot;
+   const interactAvailable=!!near&&!near.userData.hideSpot;
+   document.querySelector('#hideBtn').style.display=(isHidden||hideAvailable)?'block':'none';
+   document.querySelector('#interactBtn').style.display=(isHidden||interactAvailable)?'block':'none';
+   document.querySelector('#interactBtn').textContent=isHidden?'出る':'調べる';
+ } 
  // subtle light instability
  flashlight.intensity=lightOn?(31+Math.sin(performance.now()*.003)*.45):0;
  }renderer.render(scene,camera)}
